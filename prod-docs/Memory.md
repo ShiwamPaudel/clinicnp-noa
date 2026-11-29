@@ -27,7 +27,8 @@
 **This install:** **Namo Om Aarogya Healthcare Pvt. Ltd.** (NOA). One database for all three modules.
 **Origin:** forked 2083-08-13 from the **Koshi Aarogya Healthcare** (KAHC) tree at its commit `d035d64` (C-001 … C-045 below), with KAHC's setup copied (D-232). KAHC is **live production** on its own; **nothing in this repo points at it, and nothing here may read from or write to it** (D-233).
 **Repo:** `D:\IBN\Installations\clinicnp-noa`, branch `main`, fresh history from 2083-08-13, **no remote** (the owner connects one). The owner **always pushes themselves**: commit only when asked, never push.
-**Database:** not created yet. `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BLOB_STORE_ID` and `BLOB_READ_WRITE_TOKEN` in `.env.local` are empty until the owner supplies NOA's own. Live address will be https://clinicnp-noa.infobytesnepal.com (`PUBLIC_APP_URL`).
+**Database:** hosted Turso `clinicnp-noa-clinicnp-noa.aws-ap-south-1.turso.io` (in `.env.local`), created empty by the owner; **36 migrations, bootstrapped and setup loaded 2083-08-13** (C-047). `BLOB_STORE_ID` / `BLOB_READ_WRITE_TOKEN`: the owner is adding NOA's own private store. Live address will be https://clinicnp-noa.infobytesnepal.com (`PUBLIC_APP_URL`). Repo remote: GitHub `ShiwamPaudel/clinicnp-noa` (set 2083-08-13, owner asked for the push).
+🟠 **Admin login is `admin` / `admin123`** at the owner's request; the owner configures company details, bill header, lab report header/footer and logo in Settings. PAN is the placeholder `000000000`. Both must change before go-live (Go-live-checklist §1, §6).
 
 ### What goes into the database (C-046)
 
@@ -1302,3 +1303,17 @@ and field read back identical to the KAHC copy, `PRAGMA foreign_key_check`
 clean, a second run refused; typecheck and the full suite (see Current state).
 **Next:** NOA's keys; migrate, bootstrap, `db:import-setup --yes` on NOA; NOA's
 bill letterhead, sign-in logo and report header (owner is supplying them).
+
+### C-047  ·  2083-08-13  ·  NOA's database: migrated, bootstrapped, setup loaded
+
+The owner's new Turso database (`clinicnp-noa-…`, confirmed empty first):
+`pnpm db:migrate` (36), `db:bootstrap` with Pharmacy + Clinic + Lab, name
+"Namo Om Aarogya Healthcare Pvt. Ltd.", PAN placeholder `000000000`, Admin
+`admin` / `admin123` (owner: they configure company details, bill header, lab
+report header/footer and logo themselves), then `db:import-setup` dry run and
+`--yes`. `db:bootstrap` did not read `.env.local` (stopped with "not set"):
+given the loader migrate uses. Remote `origin` = GitHub
+`ShiwamPaudel/clinicnp-noa`, pushed at the owner's request.
+**Verified:** every row and field of the 15 loaded tables read back identical
+to the KAHC copy; `PRAGMA foreign_key_check` clean; one user, no patients, no
+bills; `db:check` up to date (36).

@@ -27,6 +27,16 @@ import { ulid } from "ulid";
 import { randomBytes, scryptSync } from "node:crypto";
 import { today, fiscalYearOf, fiscalYearAdRange, adToIso } from "../src/lib/bs";
 
+// The same loader db/migrate.ts uses. Without it the command in Deploy.md
+// stopped with "TURSO_DATABASE_URL is not set" (found at NOA, 2083-08-13).
+for (const f of [".env.local", ".env"]) {
+  try {
+    process.loadEnvFile(f);
+  } catch {
+    // file absent — fine
+  }
+}
+
 function arg(name: string, fallback = ""): string {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1]! : fallback;

@@ -31,9 +31,10 @@ notes, and KAHC's settings (VAT off, rounding off, footer, discount method).
 
 | | What | Where |
 |---|---|---|
-| 🔴 | NOA's own Turso URL and token in `.env.local` | owner |
+| ✅ | NOA's Turso database: 36 migrations, bootstrapped (Pharmacy + Clinic + Lab), KAHC's setup loaded and read back identical (2083-08-13) | — |
 | 🔴 | NOA's own **private** Blob store (`BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`) | owner; Deploy.md |
-| 🔴 | `pnpm db:migrate`, `pnpm db:bootstrap … --clinic --lab` with NOA's real name, PAN, address, phone and first Admin, then `pnpm db:import-setup … --yes` | Deploy.md |
+| 🔴 | Real PAN (placeholder `000000000`), address, phone, DDA | Settings → Company |
+| 🔴 | **`admin` / `admin123` changed or replaced** before the address is given to anybody (§6) | Settings → Users |
 | 🔴 | Separate Vercel project, every variable from `.env.local`, domain `clinicnp-noa.infobytesnepal.com` | Deploy.md |
 | 🟠 | NOA's bill letterhead, sign-in logo, lab report header and footer | Settings → Company; Settings → Lab report |
 | 🟠 | Logins for the people who work there (doctors' records are there, without logins) | Settings → Users |
