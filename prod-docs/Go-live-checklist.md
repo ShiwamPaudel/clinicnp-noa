@@ -32,7 +32,8 @@ notes, and KAHC's settings (VAT off, rounding off, footer, discount method).
 | | What | Where |
 |---|---|---|
 | ✅ | NOA's Turso database: 36 migrations, bootstrapped (Pharmacy + Clinic + Lab), KAHC's setup loaded and read back identical (2083-08-13) | — |
-| 🔴 | NOA's own **private** Blob store (`BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`) | owner; Deploy.md |
+| ✅ | NOA's own Blob store, connected on Vercel by the owner and copied into `.env.local`; a private write, read and delete checked locally (2083-08-13) | — |
+| 🔴 | On Vercel: the store connected for **Production and Preview**, and every other variable added by hand (Turso pair, `AUTH_SECRET`, `CRON_SECRET`, `VAPID_*`, `PUBLIC_APP_URL`); then **Settings → Backup** says "Automatic backups are on" | Vercel; Deploy.md |
 | 🔴 | Real PAN (placeholder `000000000`), address, phone, DDA | Settings → Company |
 | 🔴 | **`admin` / `admin123` changed or replaced** before the address is given to anybody (§6) | Settings → Users |
 | 🔴 | Separate Vercel project, every variable from `.env.local`, domain `clinicnp-noa.infobytesnepal.com` | Deploy.md |
