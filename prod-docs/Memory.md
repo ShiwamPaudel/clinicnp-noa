@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-14 C-048: typecheck clean, **68 files / 690 tests** green; **0037 applied to NOA** (37 migrations). Deploy this code only with 0037 in place.
 - 2083-08-13 C-045: data only (no code, no migration): rates and new tests from the owner's `Frequent Test List.xlsx` on live (D-231). Live: 117 tests, 15 profiles, 11 ultrasound services.
 - 2083-08-11 C-044: typecheck clean, **67 files / 682 tests** green; Accounts in plain words with six tabs (D-230). No migration, no data change.
 - 2083-08-11 C-043: typecheck clean, **66 files / 677 tests** green; 17 tests and 2 profiles from the owner's test_folder files on live (D-229), notes print their line breaks, note limit 2,000. No migration. **Deploy the code** for the notes' line breaks and the Iron note's length (1,044) to save from the test editor.
@@ -366,6 +367,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-232 | **Namo Om Aarogya Healthcare (NOA) is a third install, started from KAHC's tree and setup** (2083-08-13). Same services, rates, lab catalogue, medicines, roles and settings; **KAHC's 7 doctors, its 2 lab signatures and supplier Tara Medicine Distributors are copied too** (owner: "all belong to both Namo Om Aarogya & KAHC"). Doctors come **without logins** (`user_id` NULL): logins are per install. Never copied: company identity (name, address, phone, PAN, DDA), the bill letterhead, sign-in logo and lab report header/footer images, logins, patients and every transaction, the audit log, backups, push devices. The chart of accounts is not copied: the migrations make it, and KAHC's matched them exactly | Owner, 2083-08-13: "all the Services & the Rate and Everything will be same … I will add New Turso Keys & Blob token". |
 | D-233 | **KAHC was read exactly once, by `SELECT` only**, into `.backups/kahc-readonly-copy-for-noa-2026-11-29T10-44-31-747Z.json.gz` (gitignored: it holds KAHC's one patient and its audit log). Everything after works from that file; `.env.local` no longer holds any KAHC value. **This repo must never point at KAHC's database or Blob store again** (Rules §0.4) | Owner: "I don't want you to touch the Turso and Prod things related to this Project [KAHC]". |
 | D-234 | **`pnpm db:import-setup --from <copy> [--yes]`** loads one install's setup into a freshly bootstrapped one, in one write batch: dry run without `--yes`; refuses if the target has any medicines, services, lab tests, doctors or suppliers, or a column the source has that the target lacks; service groups replace the seeded ten; roles and lab settings are upserted; one `setup_imported` audit entry. Takes an app backup file too, so a later install can start from a Settings → Backup download | Re-usable for the next fork; the rehearsal on a scratch DB read back every field identical. |
+| D-235 | **The referring doctor is picked on the bill** (0037: `bills.referred_by_doctor_id`, `bills.referred_by` = the name that day, '' = Self). From **Settings → Doctors**, list only, on **every** bill (owner's choices). The counter's "Ref. By" box under the patient bar (`components/pos/referred-by.tsx`) starts at Self, rides the outbox (`referredByDoctorId`), and comes back with a held bill. `ingestBill` reads the name; a doctor it cannot find reads as Self rather than stranding a queued bill. The lab order's `referred_by` is now the bill's (**no longer the patient's "Referred by"**); the report prints Self for empty. Bill: "Ref. By" under Date / Time; the Doctor column is gone from the printed services (the line's doctor is still kept for shares, the doctor-wise report, the on-screen bill and the counter's line). Print header alignment fixed: `th.a4-r` now right-aligns | Owner, 2083-08-14: "tests are referred by the doctor … printed at the bill top below Date and Time … in reports … if not chosen it appears as self … the doctor on the bill table under Doctor column, remove that." |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1317,3 +1319,19 @@ given the loader migrate uses. Remote `origin` = GitHub
 **Verified:** every row and field of the 15 loaded tables read back identical
 to the KAHC copy; `PRAGMA foreign_key_check` clean; one user, no patients, no
 bills; `db:check` up to date (36).
+
+### C-048  ·  2083-08-14  ·  Referring doctor on the bill; no Doctor column
+
+Ref. By picked at the counter from Settings → Doctors, printed under Date /
+Time and as the report's "Referred by", Self when none (D-235, 0037). Doctor
+column off the printed services; print headers right-aligned where numbers
+are. **0037 applied to NOA** after a backup
+(`.backups/noa-before-0037-2026-11-30T06-11-53-232Z.json.gz`; NOA had 5 bills
+by then, the owner's own; row counts matched). Not applied to KAHC: the owner
+runs the same change there from a prompt.
+**Verified:** typecheck; full suite 690 (new `referred-by.integration.test.ts`:
+kept on bill and order, Self, unknown doctor = Self, rename keeps the name,
+idempotent; bill print and report Self tests; outbox field test); Chromium on
+a scratch copy: Self + 7 doctors offered, lab bill with a doctor printed
+"Ref. By Dr. Sameen Khatiwada", no Doctor column, counter back to Self, bill
+page and lab order show the doctor, print headers aligned.
