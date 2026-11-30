@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-14 C-049: **68 files / 692 tests** green; NOA cleared for its first real day (D-236); package order (D-237), no migration.
 - 2083-08-14 C-048: typecheck clean, **68 files / 690 tests** green; **0037 applied to NOA** (37 migrations). Deploy this code only with 0037 in place.
 - 2083-08-13 C-045: data only (no code, no migration): rates and new tests from the owner's `Frequent Test List.xlsx` on live (D-231). Live: 117 tests, 15 profiles, 11 ultrasound services.
 - 2083-08-11 C-044: typecheck clean, **67 files / 682 tests** green; Accounts in plain words with six tabs (D-230). No migration, no data change.
@@ -368,6 +369,8 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-233 | **KAHC was read exactly once, by `SELECT` only**, into `.backups/kahc-readonly-copy-for-noa-2026-11-29T10-44-31-747Z.json.gz` (gitignored: it holds KAHC's one patient and its audit log). Everything after works from that file; `.env.local` no longer holds any KAHC value. **This repo must never point at KAHC's database or Blob store again** (Rules §0.4) | Owner: "I don't want you to touch the Turso and Prod things related to this Project [KAHC]". |
 | D-234 | **`pnpm db:import-setup --from <copy> [--yes]`** loads one install's setup into a freshly bootstrapped one, in one write batch: dry run without `--yes`; refuses if the target has any medicines, services, lab tests, doctors or suppliers, or a column the source has that the target lacks; service groups replace the seeded ten; roles and lab settings are upserted; one `setup_imported` audit entry. Takes an app backup file too, so a later install can start from a Settings → Backup download | Re-usable for the next fork; the rehearsal on a scratch DB read back every field identical. |
 | D-235 | **The referring doctor is picked on the bill** (0037: `bills.referred_by_doctor_id`, `bills.referred_by` = the name that day, '' = Self). From **Settings → Doctors**, list only, on **every** bill (owner's choices). The counter's "Ref. By" box under the patient bar (`components/pos/referred-by.tsx`) starts at Self, rides the outbox (`referredByDoctorId`), and comes back with a held bill. `ingestBill` reads the name; a doctor it cannot find reads as Self rather than stranding a queued bill. The lab order's `referred_by` is now the bill's (**no longer the patient's "Referred by"**); the report prints Self for empty. Bill: "Ref. By" under Date / Time; the Doctor column is gone from the printed services (the line's doctor is still kept for shares, the doctor-wise report, the on-screen bill and the counter's line). Print header alignment fixed: `th.a4-r` now right-aligns | Owner, 2083-08-14: "tests are referred by the doctor … printed at the bill top below Date and Time … in reports … if not chosen it appears as self … the doctor on the bill table under Doctor column, remove that." |
+| D-236 | **NOA fresh start, 2083-08-14** (owner: "those were demo, the actual things begin tomorrow"). Deleted by row id in one write batch, after re-checking live against the backup: 5 patients, 6 bills (6 service lines), 6 visits, 5 lab orders (176 tests and results, 16 samples, 8 sample events, 10 values, versions and approvals), 3 pre-bookings (2 items), 8 audit entries about them, 6 rate-limit counters, the one nightly backup row **and its stored file** (a copy of the demo). Numbers back to 1 (bill, visit, patient, lab order, sample, advance receipt). **Kept (owner):** all setup and its 6 audit entries: company details, letterhead and sign-in logo, lab report header/footer/settings, the Whole Body Checkup edits, Ultrasound of Abdomen & Pelvis off as a lab test, the admin login, catalogue, services, doctors, roles. Backup first: `.backups/noa-before-fresh-start-2026-11-30T13-29-25-904Z.json.gz` (73 tables, 22,170 rows). `PRAGMA foreign_key_check` clean | Counter devices still hold demo patients in their offline copy until they sign out and back in. |
+| D-237 | **A package's order on the bill is set by hand** (Lab → Packages → Order on the bill, ↑ / ↓). Profiles and single tests share one `sort_order` sequence (`packageSortOrder` in `repos/lab-catalog.ts`; `LabProfile.contents`); `packageContentsByService` merges both by it (tie: profile first), so the counter print and the reprint follow it. No migration: packages saved before keep profiles-then-tests. A test inside a chosen profile shows in the list marked "in <profile>, not listed on its own" | Owner, 2083-08-14: "the order is mismatched for the profiles and tests … so that we can adjust the order". |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1335,3 +1338,17 @@ idempotent; bill print and report Self tests; outbox field test); Chromium on
 a scratch copy: Self + 7 doctors offered, lab bill with a doctor printed
 "Ref. By Dr. Sameen Khatiwada", no Doctor column, counter back to Self, bill
 page and lab order show the doctor, print headers aligned.
+
+### C-049  ·  2083-08-14  ·  NOA fresh start; package order on the bill
+
+**Live (owner's answers):** NOA's demo records cleared and the numbers reset
+(D-236); setup kept. Backup first, live re-checked against it before the one
+write batch, read back empty and `PRAGMA foreign_key_check` clean; the demo
+nightly backup's file deleted from the store (list empty afterwards).
+**Code:** package order set by hand (D-237): `packageSortOrder`,
+`LabProfile.contents`, merged ordering in `packageContentsByService`, "Order on
+the bill" with ↑ / ↓ in `components/lab/package-manager.tsx`. No migration.
+**Verified:** typecheck; full suite 692 (package order through save, counter
+list and reprint; `packageSortOrder` unit test); Chromium on a scratch copy:
+Whole Body Checkup's 16 entries listed in saved order, Electrocardiogram moved
+to the top and saved, the package list showed the new order.
