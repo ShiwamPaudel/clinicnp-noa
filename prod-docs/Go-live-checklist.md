@@ -41,7 +41,7 @@ notes, and KAHC's settings (VAT off, rounding off, footer, discount method).
 | 🟠 | Logins for the people who work there (doctors' records are there, without logins) | Settings → Users |
 | 🟠 | Reference ranges, still the lab in-charge's to enter | Lab → Tests |
 | 🟠 | Prices for the medicines, or let the counter set them as they sell | Items → Set prices |
-| 🟠 | Opening stock: batch numbers and expiry dates | Stock → Opening stock |
+| ✅ | Opening stock: batch numbers and expiry dates. Done 2083-08-15 from the clinic's `MEDICINE STOCK_NOAH.xlsx`, at cost 0 with MRP as the selling price (Memory D-239). Spot-check five items against the shelf (§4) | Stock → Opening stock |
 
 ---
 
