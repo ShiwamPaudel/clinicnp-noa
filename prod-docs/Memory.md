@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-15 C-050: **68 files / 695 tests** green; **0038 applied to NOA** (38 migrations). Deploy this code only with 0038 in place.
 - 2083-08-14 C-049: **68 files / 692 tests** green; NOA cleared for its first real day (D-236); package order (D-237), no migration.
 - 2083-08-14 C-048: typecheck clean, **68 files / 690 tests** green; **0037 applied to NOA** (37 migrations). Deploy this code only with 0037 in place.
 - 2083-08-13 C-045: data only (no code, no migration): rates and new tests from the owner's `Frequent Test List.xlsx` on live (D-231). Live: 117 tests, 15 profiles, 11 ultrasound services.
@@ -371,6 +372,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-235 | **The referring doctor is picked on the bill** (0037: `bills.referred_by_doctor_id`, `bills.referred_by` = the name that day, '' = Self). From **Settings → Doctors**, list only, on **every** bill (owner's choices). The counter's "Ref. By" box under the patient bar (`components/pos/referred-by.tsx`) starts at Self, rides the outbox (`referredByDoctorId`), and comes back with a held bill. `ingestBill` reads the name; a doctor it cannot find reads as Self rather than stranding a queued bill. The lab order's `referred_by` is now the bill's (**no longer the patient's "Referred by"**); the report prints Self for empty. Bill: "Ref. By" under Date / Time; the Doctor column is gone from the printed services (the line's doctor is still kept for shares, the doctor-wise report, the on-screen bill and the counter's line). Print header alignment fixed: `th.a4-r` now right-aligns | Owner, 2083-08-14: "tests are referred by the doctor … printed at the bill top below Date and Time … in reports … if not chosen it appears as self … the doctor on the bill table under Doctor column, remove that." |
 | D-236 | **NOA fresh start, 2083-08-14** (owner: "those were demo, the actual things begin tomorrow"). Deleted by row id in one write batch, after re-checking live against the backup: 5 patients, 6 bills (6 service lines), 6 visits, 5 lab orders (176 tests and results, 16 samples, 8 sample events, 10 values, versions and approvals), 3 pre-bookings (2 items), 8 audit entries about them, 6 rate-limit counters, the one nightly backup row **and its stored file** (a copy of the demo). Numbers back to 1 (bill, visit, patient, lab order, sample, advance receipt). **Kept (owner):** all setup and its 6 audit entries: company details, letterhead and sign-in logo, lab report header/footer/settings, the Whole Body Checkup edits, Ultrasound of Abdomen & Pelvis off as a lab test, the admin login, catalogue, services, doctors, roles. Backup first: `.backups/noa-before-fresh-start-2026-11-30T13-29-25-904Z.json.gz` (73 tables, 22,170 rows). `PRAGMA foreign_key_check` clean | Counter devices still hold demo patients in their offline copy until they sign out and back in. |
 | D-237 | **A package's order on the bill is set by hand** (Lab → Packages → Order on the bill, ↑ / ↓). Profiles and single tests share one `sort_order` sequence (`packageSortOrder` in `repos/lab-catalog.ts`; `LabProfile.contents`); `packageContentsByService` merges both by it (tie: profile first), so the counter print and the reprint follow it. No migration: packages saved before keep profiles-then-tests. A test inside a chosen profile shows in the list marked "in <profile>, not listed on its own" | Owner, 2083-08-14: "the order is mismatched for the profiles and tests … so that we can adjust the order". |
+| D-238 | **A note under the signatures on the last page only** (0038 `lab_settings.last_page_note`; Settings → Lab report → "Last page, under the signatures", up to 1,000 characters). The browser repeats the report's foot identically on every page and cannot tell the last one, so with the note set `ReportSheet` adds a second foot after the table (signatures, every-page note, this note, footer image), white and above the repeating foot; `LastPagePlacer` (`components/lab/report-last-page.tsx`) lays the body into page-high CSS columns (same break rules as print) to find how much of the last page is used, and sets the spacer (`--report-last-spacer`) and a negative top margin of one foot height so the copy ends at the bottom of the last page, covering the ordinary foot there. If the note does not fit under what is there, the copy starts a page of its own. On screen the copy replaces the ordinary foot. Empty note: the report is exactly as before | Owner, 2083-08-15: "one more text box that prints text after the signature line on the last page only … a Disclaimer"; chose this over using the existing end note (above the signatures). The every-page box they also asked for already existed (0034). |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1352,3 +1354,16 @@ the bill" with ↑ / ↓ in `components/lab/package-manager.tsx`. No migration.
 list and reprint; `packageSortOrder` unit test); Chromium on a scratch copy:
 Whole Body Checkup's 16 entries listed in saved order, Electrocardiogram moved
 to the top and saved, the package list showed the new order.
+
+### C-050  ·  2083-08-15  ·  A disclaimer under the signatures on the last page
+
+Third report note (D-238, 0038). **0038 applied to NOA** after a backup
+(`.backups/noa-before-0038-2026-12-01T06-10-45-608Z.json.gz`). KAHC prompts
+written for the package order (D-237) and this note; not applied to KAHC here.
+**Verified:** typecheck; full suite 695 (report sheet: the note once, after the
+signatures and the every-page note, only in the last-page foot; empty = no
+change; settings round trip); Chromium PDF on a scratch copy with both KAHC
+signatures: a 1-test report (1 page) and the Whole Body package (54 tests, 4
+pages): pages 1-3 end with signatures and the every-page note, the last page
+has signatures, every-page note, then the disclaimer at the bottom, the
+ordinary foot fully covered.

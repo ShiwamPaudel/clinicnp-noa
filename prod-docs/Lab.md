@@ -145,6 +145,12 @@ paged preview and for the patient's `/r/` page.
   name; a department's single tests share one box. Signatures are 66 px tall.
 - **Notes (D-216):** Settings → Lab report → Notes on the report: one at the
   foot of every page, one once at the end.
+  **Last page, under the signatures** (0038, D-238): a third note, printed
+  once under the signature line of the last page (a disclaimer). With it set,
+  a copy of the foot (signatures, every-page note, this note, footer image) is
+  placed after the report, pushed to the bottom of the last page by
+  `components/lab/report-last-page.tsx` and painted over the repeating foot
+  there. Empty: nothing changes.
 - **Approval (D-209):** no choosing; the active signatures (up to 3, in their
   set order) sign every report.
 
