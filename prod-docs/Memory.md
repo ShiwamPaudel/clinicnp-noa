@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-15 C-052: **68 files / 695 tests** green; a test's / value's reference text ("Print as", "Reference, as printed") up to 1,000 characters (was 200). No migration. **Deploy the code** for it to take effect.
 - 2083-08-15 C-051: data only (no code, no migration): NOA's opening stock on live and today's demo records cleared (D-239).
 - 2083-08-15 C-050: **68 files / 695 tests** green; **0038 applied to NOA** (38 migrations). Deploy this code only with 0038 in place.
 - 2083-08-14 C-049: **68 files / 692 tests** green; NOA cleared for its first real day (D-236); package order (D-237), no migration.
@@ -1385,3 +1386,14 @@ rate as the sheet, Rs 168,708.74 at MRP = the sheet's total, foreign keys
 clean; the app's own `stockValuation` / `itemStockMap` / `itemHistory` read 70
 items in stock, history "opening". Counter devices hold the demo patients in
 their offline copy until they sign out and back in.
+
+### C-052  ·  2083-08-15  ·  Reference text up to 1,000 characters
+
+The owner could not save a note longer than 200 characters on a test. The
+only 200 limit in the lab is the reference text, the multi-line box printed in
+the report's reference column ("Print as" on a numeric value, "Reference, as
+printed" otherwise), which clinics use for notes. `rangeSchema.refText` in
+`app/(app)/lab/actions.ts` now allows 1,000 with a plain message; it covers a
+test and each of its values. `ref_text` is unbounded TEXT, so no migration. The
+age / sex "Print as" of an override stays at 120.
+**Verified:** typecheck; full suite 695.
