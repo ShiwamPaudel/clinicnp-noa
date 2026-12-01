@@ -80,4 +80,24 @@ describe("bill-calc", () => {
     // 3 * 1799 = 5397 -> rounds to 5400
     expect(t.totalPaisa).toBe(5400);
   });
+
+  // the owner's rule (NOA, 2083-08-15): under 50 paisa goes down, 50 and over goes up
+  it.each([
+    [363649, 363600], // 3636.49 -> 3636
+    [347960, 348000], // 3479.60 -> 3480
+    [100050, 100100], // 1000.50 -> 1001
+    [100049, 100000], // 1000.49 -> 1000
+  ])("rounds a total of %i paisa to %i", (subtotal, rounded) => {
+    const t = billTotals(
+      [],
+      0,
+      { vatRegistered: false, roundingOn: true },
+      [{
+        lineId: "l1", serviceId: "s1", name: "Service", groupId: "g1", qty: 1, ratePaisa: subtotal,
+        rateOverridden: false, discountPaisa: 0, vatApplicable: false, doctorId: null,
+        labPartnerId: null, followupApplied: false, followupNote: "",
+      }],
+    );
+    expect(t.totalPaisa).toBe(rounded);
+  });
 });
