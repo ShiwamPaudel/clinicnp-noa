@@ -557,6 +557,113 @@ export async function partyBalanceAt(partyType: PartyType, partyId: string, asOf
   return Number(res.rows[0]?.bal ?? 0);
 }
 
+// ---------------------------------------------------------------------------
+// Cash in hand, day by day (the day close)
+// ---------------------------------------------------------------------------
+
+/** The kinds of cash movement the day close lists, in the order it lists them. */
+const CASH_GROUPS: { key: string; label: string }[] = [
+  { key: "bill", label: "Cash sales at the counter" },
+  { key: "due_receipt", label: "Dues paid back in cash" },
+  { key: "advance_receipt", label: "Advances taken in cash" },
+  { key: "advance_refund", label: "Advances handed back in cash" },
+  { key: "return", label: "Handed back for returns" },
+  { key: "bill_cancel", label: "Bills cancelled" },
+  { key: "due_void", label: "Dues payments undone" },
+  { key: "supplier_payment", label: "Paid to suppliers" },
+  { key: "lab_payment", label: "Paid to laboratories" },
+  { key: "voucher:opening", label: "Starting balance (Accounts)" },
+  { key: "voucher:receipt", label: "Money received (Accounts)" },
+  { key: "voucher:payment", label: "Expenses (Accounts)" },
+  { key: "voucher:contra", label: "Cash ↔ bank (Accounts)" },
+  { key: "voucher:journal", label: "Adjustments (Accounts)" },
+];
+
+export interface CashDay {
+  dateAd: string;
+  openingPaisa: number;
+  inPaisa: number;
+  outPaisa: number;
+  closingPaisa: number;
+}
+
+export interface CashBook {
+  /** Cash in hand at the start of the first day: the day before's closing. */
+  openingPaisa: number;
+  /** Each kind of movement over the whole range; only kinds that moved. */
+  groups: { key: string; label: string; inPaisa: number; outPaisa: number }[];
+  /** Every day of the range, oldest first; each opens on the last one's closing. */
+  days: CashDay[];
+  closingPaisa: number;
+}
+
+/**
+ * The Cash account (the drawer) between two dates, read from the books. A
+ * day's opening is everything before it, so the closing of one day is always
+ * the opening of the next, and a past day's figures never move: a bill
+ * cancelled later comes out on the day it was cancelled, as the books have it.
+ */
+export async function cashBook(fromIso: string, toIso: string): Promise<CashBook> {
+  const [before, moves] = await Promise.all([
+    db().execute({
+      sql: `SELECT IFNULL(SUM(dr) - SUM(cr), 0) AS bal FROM (${JOURNAL_SQL}) j WHERE j.account_id = 'sys:cash'`,
+      args: { from: DAWN, to: dayBefore(fromIso) },
+    }),
+    db().execute({
+      sql: `SELECT j.date_ad,
+                   CASE WHEN j.src IN ('voucher', 'voucher_cancel') THEN 'voucher:' || IFNULL(v.voucher_type, '')
+                        ELSE j.src END AS grp,
+                   SUM(j.dr) AS dr, SUM(j.cr) AS cr
+              FROM (${JOURNAL_SQL}) j
+              LEFT JOIN vouchers v ON v.id = j.src_id AND j.src IN ('voucher', 'voucher_cancel')
+             WHERE j.account_id = 'sys:cash'
+             GROUP BY j.date_ad, grp`,
+      args: { from: fromIso, to: toIso },
+    }),
+  ]);
+
+  const openingPaisa = Number(before.rows[0]?.bal ?? 0);
+  const byGroup = new Map<string, { inPaisa: number; outPaisa: number }>();
+  const byDay = new Map<string, { inPaisa: number; outPaisa: number }>();
+  for (const r of moves.rows) {
+    const dr = Number(r.dr ?? 0);
+    const cr = Number(r.cr ?? 0);
+    const g = byGroup.get(r.grp as string) ?? { inPaisa: 0, outPaisa: 0 };
+    g.inPaisa += dr;
+    g.outPaisa += cr;
+    byGroup.set(r.grp as string, g);
+    const d = byDay.get(r.date_ad as string) ?? { inPaisa: 0, outPaisa: 0 };
+    d.inPaisa += dr;
+    d.outPaisa += cr;
+    byDay.set(r.date_ad as string, d);
+  }
+
+  const known = new Set(CASH_GROUPS.map((g) => g.key));
+  const groups = [
+    ...CASH_GROUPS,
+    ...[...byGroup.keys()].filter((k) => !known.has(k)).map((key) => ({ key, label: "Other" })),
+  ]
+    .map((g) => ({ ...g, ...(byGroup.get(g.key) ?? { inPaisa: 0, outPaisa: 0 }) }))
+    .filter((g) => g.inPaisa !== 0 || g.outPaisa !== 0);
+
+  const days: CashDay[] = [];
+  let running = openingPaisa;
+  for (let d = fromIso; d <= toIso; d = dayAfter(d)) {
+    const m = byDay.get(d) ?? { inPaisa: 0, outPaisa: 0 };
+    const closing = running + m.inPaisa - m.outPaisa;
+    days.push({ dateAd: d, openingPaisa: running, inPaisa: m.inPaisa, outPaisa: m.outPaisa, closingPaisa: closing });
+    running = closing;
+  }
+
+  return { openingPaisa, groups, days, closingPaisa: running };
+}
+
+function dayAfter(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Every line between two dates — the day book. */
 export async function dayBookLines(fromIso: string, toIso: string, limit = 5000): Promise<JournalLine[]> {
   const res = await db().execute({
