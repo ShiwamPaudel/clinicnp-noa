@@ -107,6 +107,16 @@ export function resolveRange(src: RangeSource, patient: PatientFacts): ResolvedR
   };
 }
 
+/**
+ * A number typed without its leading zero, as the lab does at speed: ".4"
+ * becomes "0.4" and "-.5" becomes "-0.5". Anything else comes back as typed
+ * (trimmed), so text results and "<0.1" are untouched. Applied when a result
+ * is saved and again when one is shown, so values saved before read the same.
+ */
+export function tidyNumberText(raw: string): string {
+  return raw.trim().replace(/^([-+]?)\.(\d+)$/, "$10.$2");
+}
+
 /** Read a typed value as a number, or null when it is not one. */
 export function numericValue(raw: string): number | null {
   const t = raw.trim();
