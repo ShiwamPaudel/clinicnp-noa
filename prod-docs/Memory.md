@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-16 C-056: **71 files / 721 tests** green; lab orders still being worked on follow later test / profile / package changes (D-243). No migration. **Deploy the code**, then press **Update bills waiting for results** (Lab → Profiles or Tests) once for the edits already made.
 - 2083-08-16 C-055: **70 files / 719 tests** green; day close shows opening / closing cash in hand and takes From / To dates (D-242). No migration. **Deploy the code** for it to take effect.
 - 2083-08-16 C-054: **69 files / 715 tests** green; a result typed ".4" saves and prints as "0.4" (D-241). No migration. **Deploy the code** for it to take effect.
 - 2083-08-15 C-053: **68 files / 699 tests** green; NOA's bill rounding switched on in live (D-240). No code change, no migration.
@@ -382,6 +383,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-240 | **NOA's bills round to the nearest rupee** (2083-08-15): `company.rounding_on` set to 1 on live (Settings → Company → "Round grand total to nearest rupee"), audit `settings.rounding`. The rule was already built: `roundToRupee` (`Math.round`, under 50 paisa down, 50 and over up) at the counter (`billTotals`) and again when the server saves the bill (`repos/bills.ts`); the difference posts to `sys:round_off` (Rounding). Tests pin the owner's examples: 3,636.49 → 3,636, 3,479.60 → 3,480, 1,000.50 → 1,001 | Owner: "Round off if the decimal is below 0.50 … 3636.49 makes it 3636 and above that … 3479.60 makes it 3480." Bills saved before keep their paisa. |
 | D-241 | **A result typed without its leading zero gets one** (2083-08-16): `tidyNumberText` (`lib/lab-flags.ts`) turns ".4" into "0.4" and "-.5" into "-0.5"; anything else comes back as typed (trimmed), so "<0.1", ">.5", "4." and text results are untouched. Applied in `saveResults` before `value_text` is stored (so the version snapshot has it too), in result entry when the value box is left, and when shown in `ReportSheet` and the approval panel, so results saved before print "0.4" without rewriting them. The number read for flags was already right (`numericValue` accepts ".4") | Owner: "the users only press .4, .5 on Bilirubin direct tests … it shall appear automatically as 0.4". |
 | D-242 | **Day close: cash in hand opens on the day before's closing, read from the books' Cash account (`sys:cash`), and the page takes any From / To dates** (2083-08-16). `cashBook` (`repos/ledger.ts`): opening = everything on Cash before the first day; each kind of movement (counter cash, dues paid back, advances, returns, cancelled bills, supplier / lab payments, Accounts entries by type); a day-by-day table for a range, each day opening on the last one's closing. A past day's closing never moves: a bill cancelled later comes out on the day it was cancelled, as the books have it. `daySummary` takes a range (`fromIso`, `toIso = fromIso`). Quick choices Today / Yesterday / This week / This month / This fiscal year, nothing after today; the year selector is hidden here (the dates cover it), old `?preset=` / `?fy=` links still work. The old "Expected cash in drawer" is now "Net cash from the counter"; the drawer figure is the closing balance. Cash only, not QR / wallet | Owner: "the Closing Balance of Previous Days shall be the Opening Balance of the Another Day … this tab shall get its desired date range / date selector." |
+| D-243 | **Lab orders on bills already made follow the catalogue while results are still to be entered** (2083-08-16). `syncOpenOrdersToCatalogue` (`repos/lab-orders.ts`) re-expands each open order's bill lines with the same planner the bill uses (`planTests`, shared with `openLabOrderForBill`): a test added to a profile / package goes on (on the order's sample of its type, collected or not; a new sample when the order has none); a test taken out comes off **only if nothing was typed** (pending), otherwise kept; renamed tests / profiles, department and report order follow. Approved and sent-out results, and orders with nothing open, are never touched. Runs after every test, profile and package save (scoped to orders that bill it) and from the **Update bills waiting for results** button on Lab → Profiles and Lab → Tests; audited as `lab_orders.catalogue_followed`. Units, ranges, values and methods needed nothing: Result entry already reads them from the catalogue. Lines refunded in full are skipped | Owner: "I have updated few tests and profiles, for already issued bills and pending results entry, make it with the updated one." |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1429,3 +1431,13 @@ each kind of cash movement, closing balance; a range adds a day-by-day table
 **Verified:** typecheck; full suite 719 (`tests/day-close-cash.integration.test.ts`:
 the chain, a later cancellation leaving yesterday's closing alone, agreement
 with the Cash account, the range summary). Not browser-checked.
+
+### C-056  ·  2083-08-16  ·  Open lab orders follow catalogue edits
+
+The owner changed tests and profiles and wanted bills already made, still
+waiting for results, to take the change (D-243). Built the sync, the save
+hooks and a button. Reading live NOA to see the actual differences was
+blocked by the tool's permission guard, so nothing was applied to live: the
+owner presses the button after deploying. Owner allowed a push this time.
+**Verified:** typecheck; full suite 721 (`tests/lab-catalogue-follow.integration.test.ts`).
+`run audit` and `sweep` fail on files untouched here, exactly as before.
