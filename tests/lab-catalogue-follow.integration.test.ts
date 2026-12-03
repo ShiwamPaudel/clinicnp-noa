@@ -177,27 +177,16 @@ describe("a bill waiting for results follows the catalogue", () => {
     expect((await getOrder(orderId))!.results.map((r) => r.testName)).toEqual(["Test A (new name)", "Test B"]);
   });
 
-  it("adds a new test to an approved report billed this week, and leaves older ones alone (owner, 2083-08-17)", async () => {
+  it("adds a new test to an approved report, however old, and never takes an approved one off (owner, 2083-08-17)", async () => {
     const { db } = await import("@/lib/db");
-    const { getOrder, syncOpenOrdersToCatalogue, ADD_TO_APPROVED_DAYS } = await import("@/lib/repos/lab-orders");
-    // the approved order from the test before: A and B approved
+    const { getOrder, syncOpenOrdersToCatalogue } = await import("@/lib/repos/lab-orders");
+    // the approved order from the test before: A and B approved, billed weeks ago
     const row = (await db().execute("SELECT id FROM lab_orders ORDER BY order_no DESC LIMIT 1")).rows[0]!;
     const orderId = row.id as string;
     expect((await getOrder(orderId))!.status).toBe("approved");
-    const nepalDay = (daysAgo: number) => {
-      const d = new Date(Date.now() + 345 * 60_000);
-      d.setUTCDate(d.getUTCDate() - daysAgo);
-      return d.toISOString().slice(0, 10);
-    };
+    await db().execute({ sql: "UPDATE lab_orders SET date_ad = '2026-01-05' WHERE id = ?", args: [orderId] });
 
-    // billed 8 days ago: a test added to the profile does not reach it
-    await db().execute({ sql: "UPDATE lab_orders SET date_ad = ? WHERE id = ?", args: [nepalDay(ADD_TO_APPROVED_DAYS + 1), orderId] });
     await profile([ids.a!, ids.b!, ids.c!], "Panel", ids.panel);
-    await syncOpenOrdersToCatalogue({ groupId: ids.panel });
-    expect((await getOrder(orderId))!.results.map((r) => r.testName)).toEqual(["Test A (new name)", "Test B"]);
-
-    // billed today: it does, waiting for its result; the approved ones stay as they were
-    await db().execute({ sql: "UPDATE lab_orders SET date_ad = ? WHERE id = ?", args: [nepalDay(0), orderId] });
     const sync = await syncOpenOrdersToCatalogue({ groupId: ids.panel });
     expect(sync.added).toBeGreaterThanOrEqual(1);
     const after = (await getOrder(orderId))!;
@@ -209,6 +198,11 @@ describe("a bill waiting for results follows the catalogue", () => {
     expect(after.status).toBe("result_pending");
     // its sample was already collected, so the new test can be entered straight away
     expect(after.results.find((r) => r.testName === "Test C")!.sampleStatus).toBe("collected");
+    // the approved results keep the name they were approved with
+    const { db: d2 } = await import("@/lib/db");
+    await d2().execute({ sql: "UPDATE lab_tests SET name = 'Test B renamed' WHERE id = ?", args: [ids.b!] });
+    await syncOpenOrdersToCatalogue({ groupId: ids.panel });
+    expect((await getOrder(orderId))!.results.map((r) => r.testName)).toContain("Test B");
 
     // taking a test out never touches an approved result
     await profile([ids.a!], "Panel", ids.panel);

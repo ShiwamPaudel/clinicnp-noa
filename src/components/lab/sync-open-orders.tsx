@@ -18,8 +18,8 @@ export function SyncOpenOrders() {
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-cream-50 px-4 py-3">
       <p className="text-[13px] text-sage-600">
         Changed a test or profile? Bills already made, with results still to enter, follow it when you save. A test
-        added to a profile also reaches reports approved in the last 7 days. Results already typed or approved are
-        never changed.
+        added to a profile also reaches reports already approved, waiting for its result. Results already typed or
+        approved are never changed.
       </p>
       <Button
         variant="secondary"

@@ -140,11 +140,16 @@ paged preview and for the patient's `/r/` page.
   Sample Collected on, Results Entered On (was Sample Received on;
   `lab_orders.received_at`, 0032, the first save in Result entry with a
   value), Report Released on (latest approval).
-- **Page number (D-247):** "Page X of Y" prints in the page's bottom margin,
-  37 mm deep: the number in its top 7 mm strip, 30 mm clear under it
-  (`lib/report-page.ts`), so it sits about 3 cm above the paper's edge;
-  everything on the page sits above it. The last-page placement measures the
-  page with the same margin. Dates print as
+- **Pages (D-249):** the report cuts itself into A4 pages
+  (`components/lab/report-pages.tsx`): each page is drawn whole, header, its
+  share of the results, then the foot: signatures, **"Page X of Y" right under
+  them**, the every-page note, the last-page note (last page only), the
+  footer. The results are laid into page-high columns (the browser breaks
+  columns by the same rules as pages) and page k shows column k; a last foot
+  that does not fit gets a page of its own. `@page { margin: 0 }`, so the
+  print dialog's Margins choice (None or Default) changes nothing. Until
+  measured, the continuous sheet shows and Print waits. *(D-247, a 30 mm
+  lifted margin page number, was dropped the same day.)* Dates print as
   `08-08-2083 / 4:00 PM`, Nepal time.
 - **Billed-only tests (D-214):** result type "None" (Ultrasound, ECG). Never
   on a lab order, sample, Result entry or the report; listed under its
@@ -206,5 +211,5 @@ Saving a test, profile or package (or **Update bills waiting for results** on
 Lab → Profiles / Tests) brings orders with results still open in line with
 the catalogue: added tests go on, removed tests come off if nothing was typed,
 renames follow. A test **added** also reaches orders whose results are all
-approved when billed in the last 7 days; it waits in Result entry. Approved
+approved, however old (D-248 as amended); it waits in Result entry. Approved
 results are never renamed or removed.
