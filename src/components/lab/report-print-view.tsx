@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Printer, ArrowLeft } from "lucide-react";
-import type { ReportViewData } from "@/components/lab/report-sheet";
+import { ReportSheet, type ReportViewData } from "@/components/lab/report-sheet";
 import { ReportPages } from "@/components/lab/report-pages";
+import { trimSignature } from "@/lib/signature-trim";
 
 /**
  * The printable report: whole A4 pages, cut by report-pages.tsx (owner,
@@ -18,6 +19,19 @@ export function ReportPrintView({ d, backHref, forPatient = false }: { d: Report
   const [showFooter, setShowFooter] = useState(true);
   // printing waits until the pages are cut
   const [ready, setReady] = useState(false);
+  // The signatures cropped to their ink first, so each fills the same height
+  // (owner, 2083-08-17); the pages are measured with them as they will print.
+  const [trimmed, setTrimmed] = useState<ReportViewData | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setTrimmed(null);
+    Promise.all(d.signatories.map(async (s) => ({ ...s, image: await trimSignature(s.image) })))
+      .then((signatories) => !cancelled && setTrimmed({ ...d, signatories }))
+      .catch(() => !cancelled && setTrimmed(d));
+    return () => {
+      cancelled = true;
+    };
+  }, [d]);
   // On a phone the A4 page is scaled down to the screen's width rather than
   // scrolling sideways; printing always uses the real size.
   const [zoom, setZoom] = useState(1);
@@ -79,7 +93,11 @@ export function ReportPrintView({ d, backHref, forPatient = false }: { d: Report
 
       <div className="report-zoom" style={{ zoom }}>
         <div className="report-screen py-6">
-          <ReportPages d={d} showHeader={showHeader} showFooter={showFooter} onLaidOut={setReady} />
+          {trimmed ? (
+            <ReportPages d={trimmed} showHeader={showHeader} showFooter={showFooter} onLaidOut={setReady} />
+          ) : (
+            <ReportSheet d={d} showHeader={showHeader} showFooter={showFooter} />
+          )}
         </div>
       </div>
     </div>

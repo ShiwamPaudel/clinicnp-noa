@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReportPrintView } from "@/components/lab/report-print-view";
-import { ReportPage, ReportPageFoot, totalPages, type ReportLayout } from "@/components/lab/report-pages";
+import { ReportPage, ReportPageFoot, ReportPages, totalPages, type ReportLayout } from "@/components/lab/report-pages";
 import type { ReportViewData } from "@/components/lab/report-sheet";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "@/lib/report-page";
 
@@ -35,7 +35,7 @@ describe("the page", () => {
     expect(html).toContain("@page { size: A4; margin: 0; }");
     expect(html).not.toContain("@bottom-center");
     // the measuring copy never prints
-    expect(html).toContain(".report-probe { display: none !important; }");
+    expect(renderToStaticMarkup(<ReportPages d={d()} />)).toContain(".report-probe { display: none !important; }");
     expect([PAGE_WIDTH_MM, PAGE_HEIGHT_MM]).toEqual([210, 297]);
   });
 
