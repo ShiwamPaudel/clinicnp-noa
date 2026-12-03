@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-17 C-066: data only on NOA (backup `.backups/noa-before-bank-rename-2026-12-03T18-01-07-565Z.json.gz`): SIDDHARTHA BANK LTK renamed **Siddhartha Bank Limited** (still the main bank); the built-in `sys:bank_unassigned` (renamed by someone to "Bank (Siddhartha Bank Limited)") named back "Bank (account not chosen)" and switched off. Bank reconciliation: books Rs 14,900 vs owner's formula Rs 16,137; the Rs 1,237 gap is payment #5 (loan refund from the bank) next to the same refund in cash (#4, receipt #1).
 - 2083-08-17 C-065: **73 files / 744 tests** green; **0041 applied to NOA** (backup `.backups/noa-before-0041-2026-12-03T17-49-51-031Z.json.gz`): a profile's note on the report (D-252); dashboard tile "From the shelf" now "Pharmacy Sales". **Deploy** for it to take effect.
 - 2083-08-17 C-064: **73 files / 741 tests** green; signatures cropped to their ink when a report is drawn, so all print the same size (D-251). No migration, no data change. **Deploy** for it to take effect.
 - 2083-08-17 C-063: **72 files / 738 tests** green; approved results move into the profile table the catalogue now puts them in (D-250). **Deploy**, then press **Update bills waiting for results** once: patient no. 8's RA Factor (lab #4, invoice 7, approved on its own) then prints inside Bone and Joint Screening.
@@ -1545,3 +1546,13 @@ owner asked what expenses are recorded: read back from live, 6 entries under
 Accounts (expenses Rs 3,350 miscellaneous + Rs 16 bank charges; the rest
 salary, a deposit and loan refunds; two Rs 1,237 loan refunds look like one
 refund entered twice). **Verified:** typecheck; full suite 744; paging checks.
+
+### C-066  ·  2083-08-17  ·  One bank, and the Rs 1,237 bank gap
+
+Owner: Sales − (Cash in hand + Expenses) should equal the bank. Read back from
+live: sales 33,453; cash 3,950 (matches the counter); expenses 3,366 + salary
+10,000 (booked to Salaries payable, paid from the bank); so bank should be
+16,137; books say 14,900. The 1,237 is payment #5 "Rijan Poudel loan refund"
+from the bank, while the same refund is also in cash (#4, with receipt #1
+bringing the cash in): likely entered twice; left for the owner to cancel.
+Renamed the bank and retired the built-in second bank (data only).
