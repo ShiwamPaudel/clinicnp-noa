@@ -293,3 +293,15 @@ describe("a profile's note (0041, owner 2083-08-17)", () => {
     expect(none).not.toContain("data-notes-after");
   });
 });
+
+describe("a worked-out value on the report (owner, 2083-08-17)", () => {
+  it("prints without trailing zeros, even when saved as 0.80; a typed value prints as typed", () => {
+    const calc = result("A/G Ratio", { v: value("0.80") });
+    calc.fields = [{ ...calc.fields[0], parameterId: null, label: "A/G Ratio", unit: "", resultType: "numeric", options: [], refText: "", refLow: null, refHigh: null, criticalLow: null, criticalHigh: null, defaultRemarks: "", formula: "{alb} / {glob}", decimals: 2, defaultValue: "" }];
+    const typed = result("pH", { v: value("7.0") });
+    const html = renderToStaticMarkup(<ReportBody d={view([calc, typed])} />);
+    expect(html).toMatch(/>0\.8</);
+    expect(html).not.toContain("0.80");
+    expect(html).toMatch(/>7\.0</);
+  });
+});

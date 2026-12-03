@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { flagSymbol, tidyNumberText } from "@/lib/lab-flags";
+import { shownCalculated } from "@/lib/lab-formula";
 import { LastPagePlacer } from "@/components/lab/report-last-page";
 import type { OrderResult, ResultValueView } from "@/lib/repos/lab-orders";
 
@@ -144,6 +145,7 @@ function columns(showUnit: boolean, showRange: boolean, showMethod: boolean): st
  */
 function ValueRow({
   v,
+  r,
   label,
   indent,
   showUnit,
@@ -151,6 +153,8 @@ function ValueRow({
   method,
 }: {
   v: ResultValueView;
+  /** the test it belongs to: a worked-out value prints without trailing zeros */
+  r: OrderResult;
   label: string;
   indent: number;
   showUnit: boolean;
@@ -165,7 +169,7 @@ function ValueRow({
       <div style={{ padding: `1px 6px 1px calc(${indent * 4}mm + 6px)` }}>{label}</div>
       {/* weight, not colour, marks a low or high value: the report is often printed in black and white */}
       <div style={{ padding: "1px 0", fontWeight: flagged ? 800 : 400 }}>
-        {tidyNumberText(v.valueText) || "-"}
+        {shownCalculated(tidyNumberText(v.valueText), r.fields, v.parameterId) || "-"}
         {flagged &&<span style={{ marginLeft: 4, fontWeight: 800 }}>{flagSymbol(v.flag)}</span>}
       </div>
       {showUnit && <div style={{ padding: "1px 6px 1px 0", color: MUTED, overflowWrap: "anywhere" }}>{v.unit}</div>}
@@ -292,12 +296,12 @@ export function ReportBody({ d }: { d: ReportViewData }) {
                     return (
                       <Fragment key={r.id}>
                         {oneLine ? (
-                          <ValueRow v={only!} label={r.testName} indent={0} showUnit={s.showUnit} showRange={s.showRange} method={methodOf(r)} />
+                          <ValueRow v={only!} r={r} label={r.testName} indent={0} showUnit={s.showUnit} showRange={s.showRange} method={methodOf(r)} />
                         ) : (
                           <>
                             <div style={{ padding: "2px 6px 0", fontWeight: 600, textDecoration: "underline" }}>{r.testName}</div>
                             {r.values.map((v) => (
-                              <ValueRow key={v.id} v={v} label={v.label} indent={1} showUnit={s.showUnit} showRange={s.showRange} method={methodOf(r)} />
+                              <ValueRow key={v.id} v={v} r={r} label={v.label} indent={1} showUnit={s.showUnit} showRange={s.showRange} method={methodOf(r)} />
                             ))}
                           </>
                         )}

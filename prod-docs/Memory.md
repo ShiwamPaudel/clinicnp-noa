@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-17 C-067: **73 files / 747 tests** green; calculated lab values without trailing zeros (0.80 → 0.8), saved ones shown the same way (D-253). No migration. **Deploy** for it to take effect.
 - 2083-08-17 C-066: data only on NOA (backup `.backups/noa-before-bank-rename-2026-12-03T18-01-07-565Z.json.gz`): SIDDHARTHA BANK LTK renamed **Siddhartha Bank Limited** (still the main bank); the built-in `sys:bank_unassigned` (renamed by someone to "Bank (Siddhartha Bank Limited)") named back "Bank (account not chosen)" and switched off. Bank reconciliation: books Rs 14,900 vs owner's formula Rs 16,137; the Rs 1,237 gap is payment #5 (loan refund from the bank) next to the same refund in cash (#4, receipt #1).
 - 2083-08-17 C-065: **73 files / 744 tests** green; **0041 applied to NOA** (backup `.backups/noa-before-0041-2026-12-03T17-49-51-031Z.json.gz`): a profile's note on the report (D-252); dashboard tile "From the shelf" now "Pharmacy Sales". **Deploy** for it to take effect.
 - 2083-08-17 C-064: **73 files / 741 tests** green; signatures cropped to their ink when a report is drawn, so all print the same size (D-251). No migration, no data change. **Deploy** for it to take effect.
@@ -403,6 +404,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-250 | **An approved (or sent-out) result moves to the profile table the catalogue now puts it in; its name and value stay as approved** (2083-08-17, `syncOpenOrdersToCatalogue`: `group_id`, `group_name`, `sort_order`, `department_id` on `lab_order_tests`, never `test_name` or the values) | Owner: "Need it on … Patient No. 8. Still not updated." Live check: patient 8 = lab #4 (invoice 7), RA Factor approved as a single test of the Whole Body Checkup package (billed before it was moved into Bone and Joint Screening); D-248 had nothing to add (the test was there) and left approved rows where they were |
 | D-251 | **Signature images are cropped to their ink when a report is drawn** (`lib/signature-trim.ts`, in `ReportPrintView` before the pages are measured): ink = opaque pixels with luminance < 200, 3% border, only when it takes off more than 5% of a side; JPEG stays JPEG. Stored images untouched; old and new reports alike. Measured in Chromium print to PDF with NOA's two real signatures: Prakash Mahatara's ink 9.3 → 15.7 mm, Rupesh Yadav's 15.3 → 15.5 mm (the photo of Prakash's was 47% white paper) | Owner: "Increase the signature size of Prakash Mahatara, it appears smaller than Rupesh." |
 | D-252 | **A profile has its own "Note on the report"** (0041, `lab_test_groups.description`; Lab → Profiles form). Printed once, named, right after the profile's closed table, before its tests' notes (D-246). `getOrder` reads it live from the catalogue by `lab_order_tests.group_id` (`OrderResult.groupNote`), so reports already made show it. `saveProfile` keeps the note when none is sent (packages' saves). Also: the dashboard tile "From the shelf" reads **Pharmacy Sales** | Owner: "Similar to the notes on tests that appear outside of the test profile, configure the notes on profiles as well"; "'From the shelf' … rename it … 'Pharmacy Sales'." |
+| D-253 | **A calculated lab value has no zeros at the end of its decimals** (2083-08-17): `formatCalculated` rounds to the test's decimals, then `dropTrailingZeros` (0.80 → 0.8, 3.00 → 3, 2.50 → 2.5; 0.08 and 10.04 unchanged; -0 → 0). The decimals setting is now the most shown. Values already saved as "0.80" print and show on approval as "0.8" (`shownCalculated`: only where the field has a formula). Typed values are never touched ("7.0" stays) | Owner: "0.80, only 0.8 is required … if it's 0.08, then leave it as it is." |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1556,3 +1558,9 @@ live: sales 33,453; cash 3,950 (matches the counter); expenses 3,366 + salary
 from the bank, while the same refund is also in cash (#4, with receipt #1
 bringing the cash in): likely entered twice; left for the owner to cancel.
 Renamed the bank and retired the built-in second bank (data only).
+
+### C-067  ·  2083-08-17  ·  No trailing zeros on calculated values
+
+Calculated values print as 0.8, not 0.80 (D-253), new and already saved;
+typed values untouched. **Verified:** typecheck; full suite 747
+(`lab-formula.test.ts`, `report-notes.test.tsx`).
