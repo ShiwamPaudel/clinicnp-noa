@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { PAGE_CONTENT_MM } from "@/lib/report-page";
 
 /**
  * report-last-page.tsx — puts the last page's foot (signatures, the every-page
@@ -19,8 +20,8 @@ import { useEffect, useRef } from "react";
  * already there, the foot starts a page of its own.
  */
 
-/** A4 height less the bottom margin "Page X of Y" sits in (report-print-view). */
-const PAGE_MM = 297 - 7;
+/** A4 height less the bottom margin "Page X of Y" sits in (lib/report-page.ts). */
+const PAGE_MM = PAGE_CONTENT_MM;
 /** Slack, so a rounding difference never pushes the foot onto a page of its own. */
 const SLACK_MM = 1.5;
 

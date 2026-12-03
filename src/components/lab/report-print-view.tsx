@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { Printer, ArrowLeft } from "lucide-react";
 import { ReportSheet, type ReportViewData } from "@/components/lab/report-sheet";
+import { PAGE_BOTTOM_MARGIN_MM, PAGE_NUMBER_LIFT_MM } from "@/lib/report-page";
 
 /**
  * The printable report, laid out by the browser itself (2083-08-09).
  *
  * The sheet is one table: its header (the letterhead) and its footer (the
  * signatures, the lab's note on every page, the footer image) repeat on every
- * printed page, and "Page X of Y" goes in the page's bottom margin. This
+ * printed page, and "Page X of Y" goes in the page's bottom margin, about
+ * 3 cm above the paper's edge (lib/report-page.ts). This
  * replaced paged.js, which could not split some reports across pages and
  * printed the first page two or three times over ("Unable to layout item").
  */
@@ -61,8 +63,9 @@ export function ReportPrintView({ d, backHref, forPatient = false }: { d: Report
         .report-screen .lab-a4 { box-shadow: 0 1px 8px rgba(0,0,0,.12); }
         @page {
           size: A4;
-          margin: 0 0 7mm 0;
-          @bottom-center { content: "Page " counter(page) " of " counter(pages); font: italic 9pt sans-serif; color: #000; }
+          margin: 0 0 ${PAGE_BOTTOM_MARGIN_MM}mm 0;
+          /* the number keeps the top strip of the margin; the space under it lifts it off the paper's edge */
+          @bottom-center { content: "Page " counter(page) " of " counter(pages); font: italic 9pt sans-serif; color: #000; padding-bottom: ${PAGE_NUMBER_LIFT_MM}mm; }
         }
         @media print {
           /* the app's print sheet shows only a bill's .print-area; this page is the report itself */

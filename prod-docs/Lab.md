@@ -139,7 +139,12 @@ paged preview and for the patient's `/r/` page.
   Cust. No. (was Patient No.), Address; right Lab ID No., Invoice No.,
   Sample Collected on, Results Entered On (was Sample Received on;
   `lab_orders.received_at`, 0032, the first save in Result entry with a
-  value), Report Released on (latest approval). Dates print as
+  value), Report Released on (latest approval).
+- **Page number (D-247):** "Page X of Y" prints in the page's bottom margin,
+  37 mm deep: the number in its top 7 mm strip, 30 mm clear under it
+  (`lib/report-page.ts`), so it sits about 3 cm above the paper's edge;
+  everything on the page sits above it. The last-page placement measures the
+  page with the same margin. Dates print as
   `08-08-2083 / 4:00 PM`, Nepal time.
 - **Billed-only tests (D-214):** result type "None" (Ultrasound, ECG). Never
   on a lab order, sample, Result entry or the report; listed under its
