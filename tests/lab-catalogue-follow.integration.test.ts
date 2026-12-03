@@ -213,4 +213,43 @@ describe("a bill waiting for results follows the catalogue", () => {
     ]);
     expect((await getOrder(orderId))!.status).toBe("approved");
   });
+
+  it("moves an approved test into the profile it now belongs to, keeping its result (patient 8, owner 2083-08-17)", async () => {
+    const { saveProfile, listProfiles } = await import("@/lib/repos/lab-catalog");
+    const { db } = await import("@/lib/db");
+    const { getOrder, syncOpenOrdersToCatalogue, refreshOrderStatus, orderIdForBill } = await import("@/lib/repos/lab-orders");
+    // a package: a "Bones" profile with Test A, and Test D billed in it on its own
+    const bones = await profile([ids.a!], "Bones");
+    const pkgFields = { kind: "package" as const, name: "Whole Body", shortCode: "", departmentId: null, active: true, ratePaisa: 90000, vatApplicable: false };
+    const pkg = (await saveProfile({ ...pkgFields, profileIds: [bones, ids.panel!], testIds: [ids.d ?? (ids.d = await test("Test D", blood))] })).id;
+    const serviceId = (await listProfiles("package")).find((p) => p.id === pkg)!.serviceId;
+    const { ingestBill } = await import("@/lib/repos/bills");
+    const billId = ulid();
+    await ingestBill({
+      id: billId, dateBs: TODAY_BS, dateAd: TODAY_AD, patientName: "", paymentMethod: "cash", tenderedPaisa: 0,
+      paidNowPaisa: undefined, paidNowMethod: "cash", billDiscountPaisa: 0, lines: [],
+      serviceLines: [{ id: ulid(), serviceId, qty: 1, ratePaisa: 90000, rateOverridden: false, discountPaisa: 0, doctorId: null, labPartnerId: null, followupApplied: false }],
+      patientId, labReportToken: undefined, userId: "u1", clientCreatedAt: new Date().toISOString(),
+    });
+    const orderId = (await orderIdForBill(billId))!;
+    const before = (await getOrder(orderId))!;
+    expect(before.results.find((r) => r.testName === "Test D")!.groupName).toBe("");
+    // every result entered and approved
+    await db().execute({ sql: "UPDATE lab_results SET status = 'approved' WHERE order_id = ? AND status <> 'cancelled'", args: [orderId] });
+    await refreshOrderStatus(orderId);
+
+    // the catalogue now: Test D inside "Bones", no longer on its own in the package
+    await profile([ids.a!, ids.d!], "Bones", bones);
+    await saveProfile({ ...pkgFields, id: pkg, profileIds: [bones, ids.panel!], testIds: [] });
+    const sync = await syncOpenOrdersToCatalogue({ groupId: pkg });
+    expect(sync.updated).toBeGreaterThanOrEqual(1);
+
+    const after = (await getOrder(orderId))!;
+    const d = after.results.filter((r) => r.testName === "Test D");
+    // once, approved as it was, now printing in the Bones table right after Test A
+    expect(d.map((r) => [r.groupName, r.status])).toEqual([["Bones", "approved"]]);
+    const bonesRows = after.results.filter((r) => r.groupName === "Bones").map((r) => r.testName);
+    expect(bonesRows).toEqual(["Test A again", "Test D"]);
+    expect(after.status).toBe("approved");
+  });
 });

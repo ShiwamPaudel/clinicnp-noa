@@ -212,4 +212,6 @@ Lab → Profiles / Tests) brings orders with results still open in line with
 the catalogue: added tests go on, removed tests come off if nothing was typed,
 renames follow. A test **added** also reaches orders whose results are all
 approved, however old (D-248 as amended); it waits in Result entry. Approved
-results are never renamed or removed.
+results are never renamed or removed, but they **move to the profile table
+the catalogue now puts them in** (D-250): a test approved on its own and later
+put inside a profile prints in that profile's table.

@@ -305,8 +305,9 @@ export interface CatalogueSync {
  *   - a renamed test or profile, and the order tests print in, follow the
  *     catalogue.
  *
- * Approved and sent-out results are never changed or taken off: a report
- * shows what was validated. But a test ADDED to a profile or package goes
+ * Approved and sent-out results are never taken off, and keep the name and
+ * value they were approved with: a report shows what was validated. They do
+ * move to the profile table the catalogue now puts them in. A test ADDED to a profile or package goes
  * onto every order that bills it, its results all approved or not (owner,
  * 2083-08-17: RA Factor added to Bone and Joint "overall on the report that
  * is already made"). It waits in Result entry, and the report has it once it
@@ -382,7 +383,24 @@ export async function syncOpenOrdersToCatalogue(
         toAdd.push({ t, sortOrder: i });
         continue;
       }
-      if (!isOpen(h.rs as string)) continue;
+      if (!isOpen(h.rs as string)) {
+        // A finished result keeps its name and value as approved, but prints
+        // in the profile's table where the catalogue now has it (owner,
+        // 2083-08-17: RA Factor, approved on its own, belongs in Bone and
+        // Joint Screening now), in the catalogue's order.
+        const moved =
+          (h.group_id ?? null) !== t.groupId ||
+          (h.group_name ?? "") !== t.groupName ||
+          (h.department_id ?? null) !== t.departmentId;
+        if (!moved && Number(h.sort_order) === i) continue;
+        stmts.push({
+          sql: "UPDATE lab_order_tests SET group_id = ?, group_name = ?, sort_order = ?, department_id = ?, updated_at = ? WHERE id = ?",
+          args: [t.groupId, t.groupName, i, t.departmentId, now, h.ot_id as string],
+        });
+        if (moved) out.updated++;
+        changed = true;
+        continue;
+      }
       const renamed =
         h.test_name !== t.name ||
         h.r_name !== t.name ||
