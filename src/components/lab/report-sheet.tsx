@@ -21,6 +21,8 @@ export interface ReportViewData {
   endNote: string;
   /** Settings → Lab report (0038): under the signatures, on the last page only */
   lastPageNote?: string;
+  /** Settings → Lab report (0040): the signatures on the last page only, not on every page */
+  signaturesLastPageOnly?: boolean;
   patient: { name: string; patientNo: string; age: string; gender: string; phone: string; address: string };
   /** dates as printed, "08-08-2083 / 4:00 PM"; empty prints "-" */
   order: { orderNo: string; invoiceLabel: string; referredBy: string; collectedOn: string; receivedOn: string; releasedOn: string };
@@ -72,7 +74,8 @@ export function ReportLastPageNote({ d }: { d: ReportViewData }) {
   if (!d.lastPageNote) return null;
   return (
     <div
-      className="report-last-note"
+      // "extra": in the last page's foot but not in every page's (report-last-page.tsx)
+      className="report-last-note report-last-extra"
       style={{ padding: `1mm ${d.margins.xMm + 4}mm 0`, fontSize: 10.5, color: INK, whiteSpace: "pre-line" }}
     >
       {d.lastPageNote}
@@ -80,11 +83,12 @@ export function ReportLastPageNote({ d }: { d: ReportViewData }) {
   );
 }
 
-/** The signature row, repeated at the foot of every page. */
-export function ReportSignatures({ d }: { d: ReportViewData }) {
+/** The signature row: at the foot of every page, or of the last page only (0040). */
+export function ReportSignatures({ d, className }: { d: ReportViewData; className?: string }) {
   if (d.signatories.length === 0) return null;
   return (
     <div
+      className={className}
       style={{
         display: "flex",
         alignItems: "flex-end",
@@ -166,7 +170,8 @@ function ValueRow({
       </div>
       {showUnit && <div style={{ padding: "1px 6px 1px 0", color: MUTED, overflowWrap: "anywhere" }}>{v.unit}</div>}
       {showRange && <div style={{ padding: "1px 6px 1px 0", color: MUTED, whiteSpace: "pre-line" }}>{v.refText}</div>}
-      {method != null && <div style={{ padding: "1px 6px 1px 0", color: MUTED }}>{method}</div>}
+      {/* one line, 1.5 px smaller than the box (owner, 2083-08-17): the column widens to fit it */}
+      {method != null && <div style={{ padding: "1px 6px 1px 0", color: MUTED, fontSize: 11, whiteSpace: "nowrap" }}>{method}</div>}
     </div>
   );
 }
@@ -213,14 +218,14 @@ export function ReportBody({ d }: { d: ReportViewData }) {
           <Line label="Age / Gender" value={[d.patient.age, d.patient.gender].filter(Boolean).join(" / ")} />
           {/* the doctor picked on the bill; nobody chosen is Self (0037) */}
           <Line label="Referred by" value={d.order.referredBy || "Self"} />
-          <Line label="Patient No." value={d.patient.patientNo} />
+          <Line label="Cust. No." value={d.patient.patientNo} />
           <Line label="Address" value={d.patient.address} />
         </div>
         <div>
           <Line label="Lab ID No." value={d.order.orderNo} right />
           <Line label="Invoice No." value={d.order.invoiceLabel} right />
           <Line label="Sample Collected on" value={d.order.collectedOn} right />
-          <Line label="Sample Received on" value={d.order.receivedOn} right />
+          <Line label="Results Entered On" value={d.order.receivedOn} right />
           <Line label="Report Released on" value={d.order.releasedOn} right />
         </div>
       </div>
@@ -242,7 +247,7 @@ export function ReportBody({ d }: { d: ReportViewData }) {
         const line = { padding: "0 6px", fontSize: 10.5, fontStyle: "italic" as const, color: MUTED };
         return (
           <div key={s.departmentName} style={{ marginTop: 8 }}>
-            <div style={{ background: "#eef2ee", padding: "2px 6px", fontWeight: 800, fontSize: 13.5, textTransform: "uppercase", letterSpacing: 0.5, breakAfter: "avoid" }}>
+            <div style={{ background: "#eef2ee", padding: "2px 6px", fontWeight: 800, fontSize: 13.5, textTransform: "uppercase", letterSpacing: 0.5, textAlign: "center", breakAfter: "avoid" }}>
               {s.departmentName}
             </div>
             {boxes.map((b) => {
@@ -376,18 +381,21 @@ export function ReportBody({ d }: { d: ReportViewData }) {
  * off, the configured margin is kept blank instead, for pre-printed pads.
  */
 export function ReportSheet({ d, showHeader = true, showFooter = true }: { d: ReportViewData; showHeader?: boolean; showFooter?: boolean }) {
+  // Signatures on the last page only (0040): every page's foot goes without
+  // them, and the last page's foot, placed like the last-page note's, has them.
+  const sigLastOnly = Boolean(d.signaturesLastPageOnly) && d.signatories.length > 0;
   const foot = (
     <>
-      <ReportSignatures d={d} />
+      {!sigLastOnly && <ReportSignatures d={d} />}
       <ReportPageNote d={d} />
       <div style={{ minHeight: `${d.margins.bottomMm}mm` }}>
         <ReportFooter d={d} show={showFooter} />
       </div>
     </>
   );
-  const lastNote = Boolean(d.lastPageNote);
+  const lastFoot = Boolean(d.lastPageNote) || sigLastOnly;
   return (
-    <div className={lastNote ? "lab-a4 has-last-note" : "lab-a4"} style={{ background: "#fff", color: INK, width: "210mm", margin: "0 auto" }}>
+    <div className={lastFoot ? "lab-a4 has-last-foot" : "lab-a4"} style={{ background: "#fff", color: INK, width: "210mm", margin: "0 auto" }}>
       {/*
         The footer sits at the foot of every printed page, the last one too
         (owner, 2083-08-09). Printed, a fixed copy is drawn at the bottom of
@@ -401,11 +409,12 @@ export function ReportSheet({ d, showHeader = true, showFooter = true }: { d: Re
           .lab-a4 .report-foot-fixed { display: block; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; }
           .lab-a4 .report-foot-flow, .lab-a4 .report-foot-flow * { visibility: hidden !important; }
         }
-        /* With a last-page note (0038): on screen the foot with the note
-           replaces the ordinary one; printed, it is pushed to the bottom of the
-           last page (report-last-page.tsx) and painted over the ordinary foot. */
+        /* With a last-page note (0038) or the signatures on the last page only
+           (0040): on screen the last page's foot replaces the ordinary one;
+           printed, it is pushed to the bottom of the last page
+           (report-last-page.tsx) and painted over the ordinary foot. */
         .lab-a4 .report-last-wrap { position: relative; z-index: 1; background: #fff; }
-        @media screen { .lab-a4.has-last-note .report-foot-flow { display: none; } }
+        @media screen { .lab-a4.has-last-foot .report-foot-flow { display: none; } }
         @media print {
           .lab-a4 .report-last-wrap { margin-top: calc(-1 * var(--report-foot-mm, 0mm)); break-inside: avoid; }
           .lab-a4 .report-last-spacer { height: var(--report-last-spacer, 0mm); }
@@ -440,11 +449,11 @@ export function ReportSheet({ d, showHeader = true, showFooter = true }: { d: Re
           </tr>
         </tbody>
       </table>
-      {lastNote && (
+      {lastFoot && (
         <div className="report-last-wrap">
           <div className="report-last-spacer" />
           <div className="report-last-foot">
-            <ReportSignatures d={d} />
+            <ReportSignatures d={d} className={sigLastOnly ? "report-last-extra" : undefined} />
             <ReportPageNote d={d} />
             <ReportLastPageNote d={d} />
             <div style={{ minHeight: `${d.margins.bottomMm}mm` }}>

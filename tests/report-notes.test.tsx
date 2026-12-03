@@ -185,3 +185,62 @@ describe("the note on the last page, under the signatures (0038)", () => {
     expect(html).toContain('class="lab-a4" style=');
   });
 });
+
+describe("where the signatures print (0040)", () => {
+  const signed = (o: Partial<ReportViewData>): ReportViewData => ({
+    ...view([result("TSH")]),
+    pageNote: "Every page note.",
+    signatories: [{ id: "s1", name: "Sample Signer", description: "Lab in-charge", image: "" }],
+    ...o,
+  });
+  const count = (html: string, text: string) => html.split(text).length - 1;
+
+  it("on every page by default: in the repeated foot, with no last-page foot", () => {
+    const html = renderToStaticMarkup(<ReportSheet d={signed({})} />);
+    expect(html).not.toContain("report-last-foot");
+    // the fixed copy for print and the table's own foot
+    expect(count(html, "Sample Signer")).toBe(2);
+    expect(html.indexOf("Sample Signer", at(html, "report-foot-fixed"))).toBeGreaterThan(-1);
+  });
+
+  it("on the last page only: out of the repeated foot, once in the last page's foot", () => {
+    const html = renderToStaticMarkup(<ReportSheet d={signed({ signaturesLastPageOnly: true })} />);
+    expect(count(html, "Sample Signer")).toBe(1);
+    const foot = at(html, 'class="report-last-foot"');
+    expect(at(html, "Sample Signer")).toBeGreaterThan(foot);
+    expect(html).toMatch(/class="report-last-extra"[^>]*>[\s\S]*Sample Signer/);
+    // every page still carries its note
+    expect(count(html, "Every page note.")).toBe(3);
+    expect(html).toContain("lab-a4 has-last-foot");
+  });
+
+  it("on the last page only, with a last-page note: signatures, every-page note, then the note", () => {
+    const html = renderToStaticMarkup(
+      <ReportSheet d={signed({ signaturesLastPageOnly: true, lastPageNote: "DISCLAIMER: sample text." })} />,
+    );
+    const foot = at(html, 'class="report-last-foot"');
+    const sig = html.indexOf("Sample Signer", foot);
+    const note = html.indexOf("Every page note.", foot);
+    expect(sig).toBeGreaterThan(foot);
+    expect(note).toBeGreaterThan(sig);
+    expect(at(html, "DISCLAIMER: sample text.")).toBeGreaterThan(note);
+    expect(count(html, "Sample Signer")).toBe(1);
+  });
+
+  it("with nobody signing, changes nothing", () => {
+    const html = renderToStaticMarkup(<ReportSheet d={signed({ signaturesLastPageOnly: true, signatories: [] })} />);
+    expect(html).not.toContain("report-last-foot");
+  });
+});
+
+describe("the report's wording and layout (owner, 2083-08-17)", () => {
+  it("centres the department name, says Cust. No., and keeps the method on one smaller line", () => {
+    const html = renderToStaticMarkup(
+      <ReportBody d={view([result("TSH", { method: "Chemiluminescence immunoassay" })])} />,
+    );
+    expect(html).toMatch(/text-align:center[^>]*>Immunology</);
+    expect(html).toContain("Cust. No.");
+    expect(html).not.toContain("Patient No.");
+    expect(html).toMatch(/font-size:11px;white-space:nowrap[^>]*>Chemiluminescence immunoassay</);
+  });
+});

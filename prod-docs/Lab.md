@@ -132,10 +132,11 @@ paged preview and for the patient's `/r/` page.
   approver's interpretation prints in the Comments box.
 - Line height 1.3 and tight padding, so more tests fit on a page; the font
   sizes are unchanged. The header row's underline is 25% ink.
-- **Header (D-207, D-213):** left Name, Age / Gender, Referred by, Patient
-  No., Address; right Lab ID No., Invoice No., Sample Collected on, Sample
-  Received on (`lab_orders.received_at`, 0032, the first save in Result
-  entry with a value), Report Released on (latest approval). Dates print as
+- **Header (D-207, D-213, D-245):** left Name, Age / Gender, Referred by,
+  Cust. No. (was Patient No.), Address; right Lab ID No., Invoice No.,
+  Sample Collected on, Results Entered On (was Sample Received on;
+  `lab_orders.received_at`, 0032, the first save in Result entry with a
+  value), Report Released on (latest approval). Dates print as
   `08-08-2083 / 4:00 PM`, Nepal time.
 - **Billed-only tests (D-214):** result type "None" (Ultrasound, ECG). Never
   on a lab order, sample, Result entry or the report; listed under its
@@ -143,6 +144,8 @@ paged preview and for the patient's `/r/` page.
   off open orders.
 - **Boxes (D-208):** each profile is its own bordered table headed by its
   name; a department's single tests share one box. Signatures are 66 px tall.
+  The department's name is centred on its band; a test's method prints on one
+  line at 11 px (the box is 12.5 px), its column widening to fit (D-245).
 - **Notes (D-216):** Settings → Lab report → Notes on the report: one at the
   foot of every page, one once at the end.
   **Last page, under the signatures** (0038, D-238): a third note, printed
@@ -151,6 +154,12 @@ paged preview and for the patient's `/r/` page.
   placed after the report, pushed to the bottom of the last page by
   `components/lab/report-last-page.tsx` and painted over the repeating foot
   there. Empty: nothing changes.
+- **Where the signatures print (0040, D-245):** Settings → Lab report →
+  "Where the signatures print": **On every page** (the default; image, name
+  and designation at the foot of each page) or **On the last page only**
+  (left out of the repeating foot and placed in the last page's foot, the
+  same way as the last-page note). Read at print time, so every report,
+  old or new, follows the current choice.
 - **Approval (D-209):** no choosing; the active signatures (up to 3, in their
   set order) sign every report.
 

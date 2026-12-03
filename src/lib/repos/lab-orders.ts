@@ -989,7 +989,7 @@ export interface OrderDetail {
   reportToken: string;
   signatoryIds: string[];
   releasedAt: string | null;
-  /** the first time a result was saved in Result entry (0032): "Sample Received on" */
+  /** the first time a result was saved in Result entry (0032): "Results Entered On" (was "Sample Received on") */
   receivedAt: string | null;
   viewCount: number;
   lastViewedAt: string | null;
@@ -1325,7 +1325,7 @@ export async function saveResults(
     }
   }
   if (stmts.length === 0) throw new LabProblem("Nothing here can be changed any more.");
-  // "Sample Received on" on the report: the first save with a value in it, kept from then on (0032)
+  // "Results Entered On" on the report (was "Sample Received on"): the first save with a value in it, kept from then on (0032)
   if (typedSomething) {
     stmts.push({ sql: "UPDATE lab_orders SET received_at = COALESCE(received_at, ?) WHERE id = ?", args: [at, orderId] });
   }
