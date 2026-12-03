@@ -252,4 +252,23 @@ describe("a bill waiting for results follows the catalogue", () => {
     expect(bonesRows).toEqual(["Test A again", "Test D"]);
     expect(after.status).toBe("approved");
   });
+
+  it("carries a profile's note to reports already made, and a package save leaves it alone (0041)", async () => {
+    const { saveProfile, listProfiles } = await import("@/lib/repos/lab-catalog");
+    const { getOrder } = await import("@/lib/repos/lab-orders");
+    const { db } = await import("@/lib/db");
+    // the approved order billed with "Bones" in the test before
+    const orderId = (await db().execute("SELECT id FROM lab_orders ORDER BY order_no DESC LIMIT 1")).rows[0]!.id as string;
+    const bones = (await listProfiles("profile")).find((p) => p.name === "Bones")!;
+    expect(bones.description).toBe("");
+    await saveProfile({ id: bones.id, name: "Bones", shortCode: "", departmentId: null, active: true, ratePaisa: 30000, vatApplicable: false, testIds: bones.testIds, description: "  Fasting sample preferred.  " });
+    expect((await listProfiles("profile")).find((p) => p.id === bones.id)!.description).toBe("Fasting sample preferred.");
+    // the report already made reads it, with nothing else changed
+    const after = (await getOrder(orderId))!;
+    expect(after.results.filter((r) => r.groupName === "Bones").every((r) => r.groupNote === "Fasting sample preferred.")).toBe(true);
+    expect(after.status).toBe("approved");
+    // a save without a note (as the package screen sends) keeps it
+    await saveProfile({ id: bones.id, name: "Bones", shortCode: "", departmentId: null, active: true, ratePaisa: 30000, vatApplicable: false, testIds: bones.testIds });
+    expect((await listProfiles("profile")).find((p) => p.id === bones.id)!.description).toBe("Fasting sample preferred.");
+  });
 });

@@ -265,3 +265,31 @@ describe("the report's wording and layout (owner, 2083-08-17)", () => {
     expect(html).toMatch(/font-size:11px;white-space:nowrap[^>]*>Chemiluminescence immunoassay</);
   });
 });
+
+describe("a profile's note (0041, owner 2083-08-17)", () => {
+  it("prints once after the profile's closed table, named, before its tests' notes", () => {
+    const html = renderToStaticMarkup(
+      <ReportBody
+        d={view([
+          result("FT3", { groupName: "TFT", groupNote: "Thyroid note." }),
+          result("TSH", { groupName: "TFT", groupNote: "Thyroid note.", description: "TSH note." }),
+          result("Vitamin D", { groupName: "Vitamins" }),
+        ])}
+      />,
+    );
+    const after = at(html, 'data-notes-after="TFT"');
+    expect(html.slice(at(html, 'data-box="TFT"'), after)).not.toContain("Thyroid note.");
+    expect(at(html, "Thyroid note.")).toBeGreaterThan(after);
+    expect(at(html, "TSH note.")).toBeGreaterThan(at(html, "Thyroid note."));
+    expect(at(html, "TSH note.")).toBeLessThan(at(html, 'data-box="Vitamins"'));
+    expect(html).toMatch(/>TFT: <\/span>Thyroid note\./);
+    expect(html.match(/Thyroid note\./g)).toHaveLength(1);
+  });
+
+  it("prints with no test notes at all, and not at all when empty", () => {
+    const only = renderToStaticMarkup(<ReportBody d={view([result("FT3", { groupName: "TFT", groupNote: "Thyroid note." })])} />);
+    expect(at(only, "Thyroid note.")).toBeGreaterThan(at(only, 'data-notes-after="TFT"'));
+    const none = renderToStaticMarkup(<ReportBody d={view([result("FT3", { groupName: "TFT", groupNote: "" })])} />);
+    expect(none).not.toContain("data-notes-after");
+  });
+});

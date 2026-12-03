@@ -381,6 +381,7 @@ const profileSchema = z.object({
   ratePaisa: z.number().int().min(0),
   vatApplicable: z.boolean(),
   testIds: z.array(z.string()).max(80),
+  description: z.string().max(2000, "Keep the note on the report under 2,000 characters").optional(),
 });
 
 export async function saveProfileAction(input: unknown): Promise<LabActionResult> {

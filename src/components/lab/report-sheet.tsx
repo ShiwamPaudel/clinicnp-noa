@@ -259,8 +259,10 @@ export function ReportBody({ d }: { d: ReportViewData }) {
                   {r.description}
                 </div>
               );
-              // the notes that print once this box has closed
+              // the notes that print once this box has closed: the profile's own
+              // (0041) first, then its tests'
               const afterBox = b.items.filter((r) => r.description.trim() && (inGroup || r.packageName));
+              const profileNote = inGroup ? (b.items.find((r) => r.groupNote?.trim())?.groupNote ?? "").trim() : "";
               return (
                 <Fragment key={b.key}>
                 <div
@@ -315,9 +317,15 @@ export function ReportBody({ d }: { d: ReportViewData }) {
                       </div>
                     ))}
                 </div>
-                {afterBox.length > 0 && (
+                {(afterBox.length > 0 || profileNote) && (
                   // under the closed box, each named, kept with the box where it fits
                   <div data-notes-after={b.name || "tests"} style={{ breakBefore: "avoid", paddingTop: 2 }}>
+                    {profileNote && (
+                      <div data-profile-note style={{ ...line, padding: "1px 6px", whiteSpace: "pre-line", breakInside: "avoid" }}>
+                        <span style={{ fontStyle: "normal", fontWeight: 600, color: INK }}>{b.name}: </span>
+                        {profileNote}
+                      </div>
+                    )}
                     {afterBox.map((r) => (
                       <div key={`note-${r.id}`} style={{ ...line, padding: "1px 6px", whiteSpace: "pre-line", breakInside: "avoid" }}>
                         <span style={{ fontStyle: "normal", fontWeight: 600, color: INK }}>{r.testName}: </span>

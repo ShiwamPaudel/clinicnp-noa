@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-17 C-065: **73 files / 744 tests** green; **0041 applied to NOA** (backup `.backups/noa-before-0041-2026-12-03T17-49-51-031Z.json.gz`): a profile's note on the report (D-252); dashboard tile "From the shelf" now "Pharmacy Sales". **Deploy** for it to take effect.
 - 2083-08-17 C-064: **73 files / 741 tests** green; signatures cropped to their ink when a report is drawn, so all print the same size (D-251). No migration, no data change. **Deploy** for it to take effect.
 - 2083-08-17 C-063: **72 files / 738 tests** green; approved results move into the profile table the catalogue now puts them in (D-250). **Deploy**, then press **Update bills waiting for results** once: patient no. 8's RA Factor (lab #4, invoice 7, approved on its own) then prints inside Bone and Joint Screening.
 - 2083-08-17 C-062: **72 files / 737 tests** green; lab reports cut into A4 pages by the app, "Page X of Y" under the signatures, no page margin (D-249, replaces D-247); added tests reach every approved report (D-248 amended). No migration. **Deploy**, then press **Update bills waiting for results** once.
@@ -400,6 +401,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-249 | **The lab report cuts itself into A4 pages; "Page X of Y" prints right under the signatures; the page has no margin of its own** (2083-08-17, `report-pages.tsx`, `lib/report-page.ts`). Replaces the browser-repeated table foot + `@page` margin page number (and D-247's 30 mm lift, dropped). Each page: header band, a viewport on column k of the results laid into page-high columns (`column-count:1`, `column-fill:auto`, pitch 210 mm), a spacer, the foot (signatures every page or last only, page number, page note, last-page note on the last, footer band). Measured from a hidden copy after images and fonts load; 2 mm slack per page; a last foot that does not fit under the results gets its own page. Print waits until cut; the measuring copy is `display:none` in print. The old `ReportSheet` stays as the first-paint fallback. **Checked in Chromium print to PDF** (esbuild-bundled `ReportPrintView`, 7 scenarios incl. near-full pages): PDF pages = drawn pages, labels right, signatures once per page or last only, number under signatures and above the page note, nothing in the foot, every result printed | Owner: "On last page there seems to be two same signatures. I did this while margins set to none. The page x of x … should appear on the row right after the signature ends … discard the bottom margin thing." |
 | D-250 | **An approved (or sent-out) result moves to the profile table the catalogue now puts it in; its name and value stay as approved** (2083-08-17, `syncOpenOrdersToCatalogue`: `group_id`, `group_name`, `sort_order`, `department_id` on `lab_order_tests`, never `test_name` or the values) | Owner: "Need it on … Patient No. 8. Still not updated." Live check: patient 8 = lab #4 (invoice 7), RA Factor approved as a single test of the Whole Body Checkup package (billed before it was moved into Bone and Joint Screening); D-248 had nothing to add (the test was there) and left approved rows where they were |
 | D-251 | **Signature images are cropped to their ink when a report is drawn** (`lib/signature-trim.ts`, in `ReportPrintView` before the pages are measured): ink = opaque pixels with luminance < 200, 3% border, only when it takes off more than 5% of a side; JPEG stays JPEG. Stored images untouched; old and new reports alike. Measured in Chromium print to PDF with NOA's two real signatures: Prakash Mahatara's ink 9.3 → 15.7 mm, Rupesh Yadav's 15.3 → 15.5 mm (the photo of Prakash's was 47% white paper) | Owner: "Increase the signature size of Prakash Mahatara, it appears smaller than Rupesh." |
+| D-252 | **A profile has its own "Note on the report"** (0041, `lab_test_groups.description`; Lab → Profiles form). Printed once, named, right after the profile's closed table, before its tests' notes (D-246). `getOrder` reads it live from the catalogue by `lab_order_tests.group_id` (`OrderResult.groupNote`), so reports already made show it. `saveProfile` keeps the note when none is sent (packages' saves). Also: the dashboard tile "From the shelf" reads **Pharmacy Sales** | Owner: "Similar to the notes on tests that appear outside of the test profile, configure the notes on profiles as well"; "'From the shelf' … rename it … 'Pharmacy Sales'." |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1534,3 +1536,12 @@ height its ink printed 9.3 mm tall against Rupesh's 15.3 mm. Signatures are
 now cropped to their ink when drawn (D-251). **Verified:** typecheck; full
 suite 741 (`signature-trim.test.ts`); Chromium print to PDF with the real
 images: 15.7 and 15.5 mm; the paging checks still clean.
+
+### C-065  ·  2083-08-17  ·  Profile notes; Pharmacy Sales; expenses read back
+
+Profiles gained a note on the report, after their table (D-252, 0041 applied
+to NOA after a backup). Dashboard: "From the shelf" → "Pharmacy Sales". The
+owner asked what expenses are recorded: read back from live, 6 entries under
+Accounts (expenses Rs 3,350 miscellaneous + Rs 16 bank charges; the rest
+salary, a deposit and loan refunds; two Rs 1,237 loan refunds look like one
+refund entered twice). **Verified:** typecheck; full suite 744; paging checks.

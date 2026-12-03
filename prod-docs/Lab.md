@@ -133,6 +133,10 @@ paged preview and for the patient's `/r/` page.
   **Notes** at the end of the report; that block is gone.)* Method and the
   result's remarks stay under the test; the approver's interpretation prints
   in the Comments box.
+- A **profile's Note on the report** (Lab → Profiles, 0041,
+  `lab_test_groups.description`, D-252) prints once, named, right after the
+  profile's closed table, before its tests' notes. Read from the catalogue
+  when a report is drawn, so existing reports show it too.
 - Line height 1.3 and tight padding, so more tests fit on a page; the font
   sizes are unchanged. The header row's underline is 25% ink.
 - **Header (D-207, D-213, D-245):** left Name, Age / Gender, Referred by,
