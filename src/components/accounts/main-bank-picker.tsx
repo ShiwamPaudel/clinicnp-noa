@@ -27,14 +27,14 @@ export function MainBankPicker({
   const changed = value !== (current ?? "");
 
   return (
-    <div className="mb-5 rounded-[10px] border border-line bg-cream-50 p-4">
+    <div className="mt-8 rounded-[10px] border border-line bg-cream-50 p-4">
       <h2 className="text-[15px] font-semibold text-sage-900">Main bank</h2>
       <p className="mt-1 max-w-[720px] text-[13px] text-sage-600">
         Money taken by QR / wallet goes into this bank, and supplier or laboratory payments made by bank without
         choosing a bank come out of it. This applies to every entry, old and new.
       </p>
       {banks.length === 0 ? (
-        <p className="mt-3 text-[13px] text-sage-500">Add the bank below first (heading Cash and bank, marked as a bank).</p>
+        <p className="mt-3 text-[13px] text-sage-500">Add the bank above first (heading Cash and bank, marked as a bank).</p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <div className="w-[280px]">

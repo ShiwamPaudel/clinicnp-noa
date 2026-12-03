@@ -19,7 +19,6 @@ export default async function ChartPage() {
     .map((a) => ({ id: a.id, name: a.name }));
   return (
     <>
-    <MainBankPicker banks={banks} current={mainBank} canEdit={can(user, "accounts.setup")} />
     <ChartManager
       canEdit={can(user, "accounts.setup")}
       showBalances={can(user, "accounts.view")}
@@ -39,6 +38,8 @@ export default async function ChartPage() {
         balancePaisa: bal.get(a.id) ?? 0,
       }))}
     />
+    {/* a setting made once, so it sits under the list rather than above it */}
+    <MainBankPicker banks={banks} current={mainBank} canEdit={can(user, "accounts.setup")} />
     </>
   );
 }
