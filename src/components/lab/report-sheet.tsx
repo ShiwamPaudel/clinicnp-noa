@@ -180,10 +180,11 @@ function ValueRow({
 export function ReportBody({ d }: { d: ReportViewData }) {
   const all = d.sections.flatMap((s) => s.results);
   const notes = all.filter((r) => r.interpretation.trim());
-  // A test's note prints after the last test of its group; for tests billed in
-  // a package, all of them together at the end of the report, just above the
-  // signatures (owner, 2083-08-06).
-  const packageNotes = all.filter((r) => r.packageName && r.description.trim());
+  // A test's note (Lab → Tests, "Note on the report") prints right after the
+  // box its test is in has closed: a profile's notes after the profile's
+  // table, billed in a package or not (owner, 2083-08-17; until then a
+  // package's notes all went to the end of the report). A test billed on its
+  // own keeps its note right under it, inside its box.
   return (
     // tighter lines than the app's 1.5, so more tests fit on a page at the same font size
     <div style={{ color: INK, fontSize: 13, lineHeight: 1.3 }}>
@@ -252,17 +253,17 @@ export function ReportBody({ d }: { d: ReportViewData }) {
             </div>
             {boxes.map((b) => {
               const inGroup = Boolean(b.name);
-              const noteRow = (r: OrderResult, first: boolean) => (
-                // a note keeps the lines it was typed in (a guideline table, a list)
-                <div key={`note-${r.id}`} style={{ ...line, padding: `${first ? 3 : 1}px 6px 1px 6px`, whiteSpace: "pre-line", breakInside: "avoid" }}>
-                  {inGroup && <span style={{ fontStyle: "normal", fontWeight: 600, color: INK }}>{r.testName}: </span>}
+              // a note keeps the lines it was typed in (a guideline table, a list)
+              const noteUnder = (r: OrderResult) => (
+                <div key={`note-${r.id}`} style={{ ...line, padding: "3px 6px 1px 6px", whiteSpace: "pre-line", breakInside: "avoid" }}>
                   {r.description}
                 </div>
               );
-              const groupNotes = inGroup ? b.items.filter((r) => !r.packageName && r.description.trim()) : [];
+              // the notes that print once this box has closed
+              const afterBox = b.items.filter((r) => r.description.trim() && (inGroup || r.packageName));
               return (
+                <Fragment key={b.key}>
                 <div
-                  key={b.key}
                   data-box={b.name || "tests"}
                   // a box that does not fit on what is left of the page starts on the
                   // next one (owner, 2083-08-09); only one longer than a whole page
@@ -299,7 +300,7 @@ export function ReportBody({ d }: { d: ReportViewData }) {
                           </>
                         )}
                         {/* a test on its own: its note right under it */}
-                        {!inGroup && !r.packageName && r.description.trim() && noteRow(r, true)}
+                        {!inGroup && !r.packageName && r.description.trim() && noteUnder(r)}
                       </Fragment>
                     );
                   })}
@@ -313,9 +314,19 @@ export function ReportBody({ d }: { d: ReportViewData }) {
                         {r.technicianRemarks.trim()}
                       </div>
                     ))}
-                  {/* a profile's notes after its last test */}
-                  {groupNotes.map((r, i) => noteRow(r, i === 0))}
                 </div>
+                {afterBox.length > 0 && (
+                  // under the closed box, each named, kept with the box where it fits
+                  <div data-notes-after={b.name || "tests"} style={{ breakBefore: "avoid", paddingTop: 2 }}>
+                    {afterBox.map((r) => (
+                      <div key={`note-${r.id}`} style={{ ...line, padding: "1px 6px", whiteSpace: "pre-line", breakInside: "avoid" }}>
+                        <span style={{ fontStyle: "normal", fontWeight: 600, color: INK }}>{r.testName}: </span>
+                        {r.description}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                </Fragment>
               );
             })}
           </div>
@@ -338,18 +349,6 @@ export function ReportBody({ d }: { d: ReportViewData }) {
         <div style={{ marginTop: 12, border: "1px solid #e8c77a", background: "#fdf6e3", padding: 6, fontSize: 11.5, breakInside: "avoid" }}>
           <span style={{ fontWeight: 700 }}>Part of the report · </span>
           {d.pendingNote}
-        </div>
-      )}
-
-      {packageNotes.length > 0 && (
-        <div style={{ marginTop: 12, fontSize: 10.5, color: MUTED }}>
-          <div style={{ fontWeight: 700, fontSize: 12, color: INK, marginBottom: 2 }}>Notes</div>
-          {packageNotes.map((r) => (
-            <div key={r.id} style={{ fontStyle: "italic", marginBottom: 2, whiteSpace: "pre-line", breakInside: "avoid" }}>
-              <span style={{ fontStyle: "normal", fontWeight: 600, color: INK }}>{r.testName}: </span>
-              {r.description}
-            </div>
-          ))}
         </div>
       )}
 

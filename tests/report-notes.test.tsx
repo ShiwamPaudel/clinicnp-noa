@@ -75,26 +75,47 @@ describe("a test's note", () => {
     expect(html).not.toContain(">Notes<");
   });
 
-  it("for tests billed in a package, prints at the end with the others, just before the end of the report", () => {
+  it("for a profile billed in a package, prints after the profile's table, not at the end (owner, 2083-08-17)", () => {
     const html = renderToStaticMarkup(
       <ReportBody
         d={view([
-          result("Free T3", { groupName: "TFT", packageName: "Whole Body Check-up", description: "T3 note." }),
-          result("TSH", { groupName: "TFT", packageName: "Whole Body Check-up" }),
+          result("Free T3", { groupName: "TFT", packageName: "Whole Body Check-up" }),
+          result("Free T4", { groupName: "TFT", packageName: "Whole Body Check-up" }),
+          result("TSH", { groupName: "TFT", packageName: "Whole Body Check-up", description: "TSH note." }),
+          result("Lipid A", { groupName: "Lipid", packageName: "Whole Body Check-up" }),
           result("HbA1c", { packageName: "Whole Body Check-up", description: "HbA1c note." }),
           result("Vitamin D", { description: "Vitamin D note." }),
         ])}
       />,
     );
-    const notes = at(html, ">Notes<");
-    expect(notes).toBeGreaterThan(at(html, ">Vitamin D<"));
-    expect(at(html, "T3 note.")).toBeGreaterThan(notes);
-    expect(at(html, "HbA1c note.")).toBeGreaterThan(at(html, "T3 note."));
-    expect(at(html, "End of report")).toBeGreaterThan(at(html, "HbA1c note."));
+    // the TFT box closes, then its notes, then the next box
+    const tftBox = at(html, 'data-box="TFT"');
+    const tftNotes = at(html, 'data-notes-after="TFT"');
+    expect(tftNotes).toBeGreaterThan(at(html, ">TSH<"));
+    expect(at(html, "TSH note.")).toBeGreaterThan(tftNotes);
+    expect(at(html, "TSH note.")).toBeLessThan(at(html, 'data-box="Lipid"'));
+    // outside the box: the box's own markup has ended before the notes start
+    expect(html.slice(tftBox, tftNotes)).not.toContain("TSH note.");
+    expect(html).toMatch(/>TSH: <\/span>TSH note\./);
+    // a test billed in a package on its own: after its box, named
+    const soloNotes = at(html, 'data-notes-after="tests"');
+    expect(soloNotes).toBeGreaterThan(at(html, ">Vitamin D<"));
+    expect(at(html, "HbA1c note.")).toBeGreaterThan(soloNotes);
     expect(html).toMatch(/>HbA1c: <\/span>HbA1c note\./);
-    // a test billed on its own keeps its note under it
-    expect(at(html, "Vitamin D note.")).toBeLessThan(notes);
-    expect(html.match(/T3 note\./g)).toHaveLength(1);
+    // a test billed on its own keeps its note right under it, inside its box
+    expect(at(html, "Vitamin D note.")).toBeLessThan(soloNotes);
+    // nothing gathered at the end any more, and each note printed once
+    expect(html).not.toContain(">Notes<");
+    expect(at(html, "End of report")).toBeGreaterThan(at(html, "HbA1c note."));
+    expect(html.match(/TSH note\./g)).toHaveLength(1);
+  });
+
+  it("for a profile billed on its own, also prints after its closed box", () => {
+    const html = renderToStaticMarkup(
+      <ReportBody d={view([result("FT3", { groupName: "TFT" }), result("TSH", { groupName: "TFT", description: "TSH note." })])} />,
+    );
+    expect(at(html, "TSH note.")).toBeGreaterThan(at(html, 'data-notes-after="TFT"'));
+    expect(html.slice(at(html, 'data-box="TFT"'), at(html, 'data-notes-after="TFT"'))).not.toContain("TSH note.");
   });
 
   it("keeps the lines it was typed in, under its test, after its group and in a package", () => {
