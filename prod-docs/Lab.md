@@ -199,3 +199,12 @@ of saved roles.
 - *(`pagedjs` was removed on 2083-08-09, D-217: the browser lays the report
   out; the letterhead, signatures and page note repeat through the sheet's
   table header and footer, and "Page X of Y" sits in the page margin.)*
+
+## Bills already made follow the catalogue (D-243, D-248)
+
+Saving a test, profile or package (or **Update bills waiting for results** on
+Lab → Profiles / Tests) brings orders with results still open in line with
+the catalogue: added tests go on, removed tests come off if nothing was typed,
+renames follow. A test **added** also reaches orders whose results are all
+approved when billed in the last 7 days; it waits in Result entry. Approved
+results are never renamed or removed.

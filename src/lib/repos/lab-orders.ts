@@ -278,6 +278,9 @@ async function planTests(tx: Executor, serviceLines: { lineId: string; serviceId
   return planned;
 }
 
+/** How far back an all-approved order still takes a test added to its profile. */
+export const ADD_TO_APPROVED_DAYS = 7;
+
 /** Results nobody has finished with: still open to the catalogue's changes. */
 const OPEN_RESULT = "('pending','draft','submitted','correction_required')";
 
@@ -305,9 +308,15 @@ export interface CatalogueSync {
  *   - a renamed test or profile, and the order tests print in, follow the
  *     catalogue.
  *
- * Approved and sent-out results are never touched: a report shows what was
- * validated. Units, ranges, values and methods need nothing here, because
- * Result entry reads them from the catalogue already.
+ * Approved and sent-out results are never changed or taken off: a report
+ * shows what was validated. But a test ADDED to a profile or package also
+ * goes onto an order whose results are all approved, when it was billed in
+ * the last ADD_TO_APPROVED_DAYS days (owner, 2083-08-17: RA Factor added to
+ * Bone and Joint should reach this week's Whole Body Checkup reports). It
+ * waits in Result entry, and the report has it once it is approved. Older
+ * reports are left as they are, so a change never reopens months of them.
+ * Units, ranges, values and methods need nothing here, because Result entry
+ * reads them from the catalogue already.
  *
  * `scope` narrows the orders looked at: those with a result for one test, or
  * a line billing one profile or package (or a package holding that profile).
@@ -317,7 +326,10 @@ export async function syncOpenOrdersToCatalogue(
 ): Promise<CatalogueSync> {
   const out: CatalogueSync = { orders: 0, added: 0, removed: 0, updated: 0, keptWithResults: 0 };
   const filters: string[] = [];
-  const args: string[] = [];
+  // billed on or after this day: added tests reach it even when it is all approved
+  const since = new Date(Date.now() + 345 * 60_000); // Nepal's calendar day
+  since.setUTCDate(since.getUTCDate() - ADD_TO_APPROVED_DAYS);
+  const args: string[] = [since.toISOString().slice(0, 10)];
   if (scope.testId) {
     filters.push("EXISTS (SELECT 1 FROM lab_results x WHERE x.order_id = o.id AND x.test_id = ?)");
     args.push(scope.testId);
@@ -331,7 +343,8 @@ export async function syncOpenOrdersToCatalogue(
   const orders = await db().execute({
     sql: `SELECT o.id, o.bill_id FROM lab_orders o
            WHERE o.status <> 'cancelled'
-             AND EXISTS (SELECT 1 FROM lab_results r WHERE r.order_id = o.id AND r.status IN ${OPEN_RESULT})
+             AND (o.date_ad >= ?
+                  OR EXISTS (SELECT 1 FROM lab_results r WHERE r.order_id = o.id AND r.status IN ${OPEN_RESULT}))
              ${filters.length ? `AND (${filters.join(" OR ")})` : ""}`,
     args,
   });
