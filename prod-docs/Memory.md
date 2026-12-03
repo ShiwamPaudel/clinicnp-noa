@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-18 C-068: NOA's lab catalogue exported read-only for KAHC (owner: KAHC's catalogue to be exactly NOA's, prices too, KAHC-only rows deleted, signatures and margins too) in `.backups/kahc-lab-catalogue-2026-12-04/` (`noa-lab-catalogue.json` + sha256, `catalogue-summary.md`, `prompt.md` for the KAHC session). Nothing here touches KAHC.
 - 2083-08-17 C-067: **73 files / 747 tests** green; calculated lab values without trailing zeros (0.80 → 0.8), saved ones shown the same way (D-253). No migration. **Deploy** for it to take effect.
 - 2083-08-17 C-066: data only on NOA (backup `.backups/noa-before-bank-rename-2026-12-03T18-01-07-565Z.json.gz`): SIDDHARTHA BANK LTK renamed **Siddhartha Bank Limited** (still the main bank); the built-in `sys:bank_unassigned` (renamed by someone to "Bank (Siddhartha Bank Limited)") named back "Bank (account not chosen)" and switched off. Bank reconciliation: books Rs 14,900 vs owner's formula Rs 16,137; the Rs 1,237 gap is payment #5 (loan refund from the bank) next to the same refund in cash (#4, receipt #1).
 - 2083-08-17 C-065: **73 files / 744 tests** green; **0041 applied to NOA** (backup `.backups/noa-before-0041-2026-12-03T17-49-51-031Z.json.gz`): a profile's note on the report (D-252); dashboard tile "From the shelf" now "Pharmacy Sales". **Deploy** for it to take effect.
@@ -1564,3 +1565,14 @@ Renamed the bank and retired the built-in second bank (data only).
 Calculated values print as 0.8, not 0.80 (D-253), new and already saved;
 typed values untouched. **Verified:** typecheck; full suite 747
 (`lab-formula.test.ts`, `report-notes.test.tsx`).
+
+### C-068  ·  2083-08-18  ·  NOA's lab catalogue handed to KAHC
+
+The owner wants KAHC's tests, profiles, packages, notes, ranges, formulas,
+prices, signatures and report margins exactly as NOA's. Exported them
+read-only from NOA (133 tests, 50 values, 15 profiles/packages, 148 prices,
+13 departments, 12 sample types, 2 signatures, lab settings without the
+letterhead) with a checksum and a prompt for KAHC's session: match by id then
+name, update in place, delete KAHC-only rows unless past bills/reports point
+at them (then switch off and list), dry run, rehearse on a copy, 0-difference
+check. The earlier code-port prompt (C-067 session) must land on KAHC first.
