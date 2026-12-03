@@ -76,12 +76,10 @@ const STOCK_OUT_ACCOUNT = `(CASE a.reason
   ELSE 'sys:stock_writeoff' END)`;
 
 /**
- * Every journal line dated between :from and :to (AD, inclusive), as rows of
- * (src, src_id, doc, link, date_ad, account_id, party_type, party_id,
- * segment, dr, cr, narration, ref_ad, ref_no). Bind `{ from, to }`. `ref_ad`
- * and `ref_no` are set only on a voucher line naming an old bill (openings).
+ * The journal as the documents post it, before the main bank (0039) is
+ * applied. Read JOURNAL_SQL, never this.
  */
-export const JOURNAL_SQL = `
+const JOURNAL_RAW_SQL = `
 WITH
 bp AS (
   SELECT b.id, b.date_ad, b.status,
@@ -396,6 +394,25 @@ SELECT 'voucher_cancel', v.id, vt.prefix || '-' || f.bs_label || '-' || printf('
   JOIN (SELECT 'payment' AS t, 'PV' AS prefix UNION ALL SELECT 'receipt', 'RV' UNION ALL SELECT 'contra', 'CV'
         UNION ALL SELECT 'journal', 'JV' UNION ALL SELECT 'opening', 'OB') vt ON vt.t = v.voucher_type
  WHERE v.status = 'cancelled' AND ${IN_RANGE("v.cancel_date_ad")}
+`;
+
+/**
+ * Every journal line dated between :from and :to (AD, inclusive), as rows of
+ * (src, src_id, doc, link, date_ad, account_id, party_type, party_id,
+ * segment, dr, cr, narration, ref_ad, ref_no). Bind `{ from, to }`. `ref_ad`
+ * and `ref_no` are set only on a voucher line naming an old bill (openings).
+ *
+ * With a main bank chosen (0039), QR / wallet money and bank payments made
+ * without choosing a bank are that bank's, on every day: the QR money went
+ * into it, and those payments came out of it.
+ */
+export const JOURNAL_SQL = `
+SELECT j.src, j.src_id, j.doc, j.link, j.date_ad,
+       CASE WHEN j.account_id IN ('sys:qr', 'sys:bank_unassigned')
+            THEN COALESCE((SELECT c.main_bank_account_id FROM company c WHERE c.id = 1), j.account_id)
+            ELSE j.account_id END AS account_id,
+       j.party_type, j.party_id, j.segment, j.dr, j.cr, j.narration, j.ref_ad, j.ref_no
+  FROM (${JOURNAL_RAW_SQL}) j
 `;
 
 /** Before any date the clinic can have, for "everything up to". */
