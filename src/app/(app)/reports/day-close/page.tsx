@@ -171,7 +171,7 @@ export default async function DayClosePage({
                 By payment method
               </h2>
               <Line label="Cash" value={formatPaisa(summary.byMethod.cash)} />
-              <Line label="QR / wallet" value={formatPaisa(summary.byMethod.qr)} />
+              <Line label="Bank" value={formatPaisa(summary.byMethod.qr)} />
               <Line label="Left on dues" value={formatPaisa(summary.byMethod.credit)} />
               {summary.byMethod.advance > 0 && (
                 <Line label="Paid from advances" value={formatPaisa(summary.byMethod.advance)} />
@@ -183,7 +183,7 @@ export default async function DayClosePage({
                     value={formatPaisa(summary.duesReceived.cash)}
                   />
                   <Line
-                    label="Dues paid back by QR / wallet"
+                    label="Dues paid back to the bank"
                     value={formatPaisa(summary.duesReceived.qr)}
                   />
                 </div>
@@ -191,12 +191,12 @@ export default async function DayClosePage({
               {(summary.advances.inCash + summary.advances.inQr + summary.advances.backCash + summary.advances.backQr > 0) && (
                 <div className="mt-2 border-t border-line pt-2">
                   {summary.advances.inCash > 0 && <Line label="Advances taken in cash" value={formatPaisa(summary.advances.inCash)} />}
-                  {summary.advances.inQr > 0 && <Line label="Advances taken by QR / wallet" value={formatPaisa(summary.advances.inQr)} />}
+                  {summary.advances.inQr > 0 && <Line label="Advances taken into the bank" value={formatPaisa(summary.advances.inQr)} />}
                   {summary.advances.backCash > 0 && (
                     <Line label="Advances handed back in cash" value={`− ${formatPaisa(summary.advances.backCash, false)}`} />
                   )}
                   {summary.advances.backQr > 0 && (
-                    <Line label="Advances handed back by QR / wallet" value={`− ${formatPaisa(summary.advances.backQr, false)}`} />
+                    <Line label="Advances handed back from the bank" value={`− ${formatPaisa(summary.advances.backQr, false)}`} />
                   )}
                 </div>
               )}
