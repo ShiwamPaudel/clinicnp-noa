@@ -50,9 +50,10 @@ product's name appears nowhere in ClinicNP (owner's instruction).
    `sort_order` sequence, arranged with ↑ / ↓ in Lab → Packages; the bill
    (counter and reprint) lists them in that order. A package saved before
    this reads as it did: profiles, then tests.
-4. Cancelling the bill cancels the order. A sale return of a lab line cancels
-   its tests. A test already **sent to another laboratory** stays sent in both
-   cases: the sample has gone, and that laboratory's charge is still owed.
+4. Cancelling the bill cancels the order. (A sale return of a lab line used to
+   cancel its tests; sales returns are no longer made, D-254.) A test already
+   **sent to another laboratory** stays sent: the sample has gone, and that
+   laboratory's charge is still owed.
 
 ## Sent to another laboratory (0027)
 

@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-19 C-069: **73 files / 749 tests** green; Sales return button and screen removed; Cancel bill also undoes later dues payments on the bill, so a cancelled bill nets to nothing in cash, bank and the patient's account (D-254). No migration. **Deploy** for it to take effect. Run vitest from `D:\` (upper case): from `d:\` Vite loads React twice on Windows and every hook test fails.
 - 2083-08-18 C-068: NOA's lab catalogue exported read-only for KAHC (owner: KAHC's catalogue to be exactly NOA's, prices too, KAHC-only rows deleted, signatures and margins too) in `.backups/kahc-lab-catalogue-2026-12-04/` (`noa-lab-catalogue.json` + sha256, `catalogue-summary.md`, `prompt.md` for the KAHC session). Nothing here touches KAHC.
 - 2083-08-17 C-067: **73 files / 747 tests** green; calculated lab values without trailing zeros (0.80 → 0.8), saved ones shown the same way (D-253). No migration. **Deploy** for it to take effect.
 - 2083-08-17 C-066: data only on NOA (backup `.backups/noa-before-bank-rename-2026-12-03T18-01-07-565Z.json.gz`): SIDDHARTHA BANK LTK renamed **Siddhartha Bank Limited** (still the main bank); the built-in `sys:bank_unassigned` (renamed by someone to "Bank (Siddhartha Bank Limited)") named back "Bank (account not chosen)" and switched off. Bank reconciliation: books Rs 14,900 vs owner's formula Rs 16,137; the Rs 1,237 gap is payment #5 (loan refund from the bank) next to the same refund in cash (#4, receipt #1).
@@ -406,6 +407,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-251 | **Signature images are cropped to their ink when a report is drawn** (`lib/signature-trim.ts`, in `ReportPrintView` before the pages are measured): ink = opaque pixels with luminance < 200, 3% border, only when it takes off more than 5% of a side; JPEG stays JPEG. Stored images untouched; old and new reports alike. Measured in Chromium print to PDF with NOA's two real signatures: Prakash Mahatara's ink 9.3 → 15.7 mm, Rupesh Yadav's 15.3 → 15.5 mm (the photo of Prakash's was 47% white paper) | Owner: "Increase the signature size of Prakash Mahatara, it appears smaller than Rupesh." |
 | D-252 | **A profile has its own "Note on the report"** (0041, `lab_test_groups.description`; Lab → Profiles form). Printed once, named, right after the profile's closed table, before its tests' notes (D-246). `getOrder` reads it live from the catalogue by `lab_order_tests.group_id` (`OrderResult.groupNote`), so reports already made show it. `saveProfile` keeps the note when none is sent (packages' saves). Also: the dashboard tile "From the shelf" reads **Pharmacy Sales** | Owner: "Similar to the notes on tests that appear outside of the test profile, configure the notes on profiles as well"; "'From the shelf' … rename it … 'Pharmacy Sales'." |
 | D-253 | **A calculated lab value has no zeros at the end of its decimals** (2083-08-17): `formatCalculated` rounds to the test's decimals, then `dropTrailingZeros` (0.80 → 0.8, 3.00 → 3, 2.50 → 2.5; 0.08 and 10.04 unchanged; -0 → 0). The decimals setting is now the most shown. Values already saved as "0.80" print and show on approval as "0.8" (`shownCalculated`: only where the field has a formula). Typed values are never touched ("7.0" stays) | Owner: "0.80, only 0.8 is required … if it's 0.08, then leave it as it is." |
+| D-254 | **A bill is kept or cancelled whole; no more sales returns** (2083-08-19): the Sales return / Refund button, `/bills/[id]/return` and `createSaleReturnAction` are gone (`createSaleReturn` stays in the repo for old data and tests). **Cancel bill = as if it never happened**: keeps its number, stays in the register marked Cancelled; every medicine back to its own batch; what was paid at the counter goes back out of the cash / bank (the books reverse the bill, 0025), and **payments made later against its dues are undone in the same transaction** (`voided_at`, non-advance; advances still go back to the pre-booking), so cash, bank and the patient's account all net to zero. Reversal dated the day of cancelling: the money was in the drawer until then, closed days stay as counted. A bill that already has a sales return refuses to cancel (`BillCancelProblem`), so nothing goes back twice. NOA had 3 cancelled bills, 0 returns, when this landed | Owner: "Remove Sales Return Button. The cancel bill will refund the Amount (meaning this bill never happend) - the invoice number will be used up tho but the cash / bank transaction didn't happen …, and the stock if it's medicine it shall be like it never got decuted." |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1576,3 +1578,14 @@ letterhead) with a checksum and a prompt for KAHC's session: match by id then
 name, update in place, delete KAHC-only rows unless past bills/reports point
 at them (then switch off and list), dry run, rehearse on a copy, 0-difference
 check. The earlier code-port prompt (C-067 session) must land on KAHC first.
+
+### C-069  ·  2083-08-19  ·  Cancel bill is the only undo; sales returns removed
+
+Checked what Cancel bill did (stock back, books reversed on the day of
+cancelling, lab order cancelled, pre-booking advance released, audit) and found
+that a return and a cancel on the same bill would give stock and money back
+twice; NOA had none. The owner removed sales returns and made cancelling mean
+the bill never happened (D-254): later dues payments are now undone with it.
+**Verified:** typecheck; full suite 749 (`dues.integration.test.ts`: cash
+drawer, stock, bank and patient account back to where they were; cancel refused
+after a return); sweep and audit unchanged (1 and 8, both older).
