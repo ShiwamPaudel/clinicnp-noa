@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Dialog } from "@/components/ui/dialog";
+import { AddressInput } from "@/components/clinic/address-input";
 import { useToast } from "@/components/ui/toast";
 import { formatPatientNo, provisionalPatientLabel } from "@/lib/patient-no";
 import { enqueuePatient } from "@/offline/patient-outbox";
@@ -68,6 +69,7 @@ export function PatientBar({
     ageValue: "",
     ageUnit: "y" as AgeUnit,
     phone: "",
+    address: "",
   });
   const inputRef = useRef<HTMLInputElement>(null);
   /** Set only for someone registered here while the connection was down. */
@@ -179,7 +181,7 @@ export function PatientBar({
         | "d"
         | null,
       phone: form.phone.trim(),
-      address: "",
+      address: form.address.trim(),
     };
 
     async function keepLocally(reason: string) {
@@ -215,7 +217,7 @@ export function PatientBar({
       });
       attach(local);
       setRegistering(false);
-      setForm({ name: "", sex: "f", ageValue: "", ageUnit: "y", phone: "" });
+      setForm({ name: "", sex: "f", ageValue: "", ageUnit: "y", phone: "", address: "" });
       toast.success(
         `${draft.name} registered as ${provisionalPatientLabel(id)}. The number comes when the connection is back.`,
       );
@@ -245,7 +247,7 @@ export function PatientBar({
         });
         toast.success(`${body.patient.name} registered`);
         setRegistering(false);
-        setForm({ name: "", sex: "f", ageValue: "", ageUnit: "y", phone: "" });
+        setForm({ name: "", sex: "f", ageValue: "", ageUnit: "y", phone: "", address: "" });
         setBusy(false);
         return;
       }
@@ -388,6 +390,13 @@ export function PatientBar({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, phone: e.target.value }))
                 }
+              />
+            </Field>
+            <Field label="Address (optional)" htmlFor="counter-patient-address">
+              <AddressInput
+                id="counter-patient-address"
+                value={form.address}
+                onChange={(address) => setForm((f) => ({ ...f, address }))}
               />
             </Field>
             <div className="flex justify-end gap-2">

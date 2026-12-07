@@ -66,6 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
+- 2083-08-21 C-074: **75 files / 767 tests** green, `pnpm build` passes; optional Address on New bill's register box (D-262). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-073: **75 files / 767 tests** green, `pnpm build` passes; Address suggestions (D-260), Age before Gender (D-261). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-072: **74 files / 759 tests** green; expense bills on credit (D-259). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-071: the 1,019 unused Consumable and Other items switched off on live (D-258; backup `.backups/noa-before-consumable-other-off-2026-12-07T06-55-25-473Z.json.gz`). No code changed.
@@ -419,6 +420,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-259 | **An expense can be on credit**, in the same Expense entry: a payment voucher whose one credit line is the supplier (`isCreditBill`). The expense counts on the bill date; cash or bank goes down only when it is paid on the supplier's page. Bill no. required; the same supplier's number is refused twice in a fiscal year | Owner: paid bills work, credit not possible, "for both in same section"; "Yes, add On credit to the Expense screen. It is only deducted from the Cash / Bank whenever it is paid" |
 | D-260 | **The Address box suggests as it is typed** (`lib/places.ts`, `clinic/address-input.tsx`): 275 main places of Kathmandu, Lalitpur and Bhaktapur, plus every address already saved on a patient, most used first. Nothing new is stored: an address typed once is offered next time because it is on a patient. It only suggests; what is typed is what is saved. Register / Edit patient and the bookings' "register someone new"; the counter's register box has no Address and was left so | Owner: typing "Bal" should list Balkhu, Balkumari…; "Do only for main cities / places of Kathmandu, Bhaktapur and Lalitpur"; a new one is "created as new, so next time they only type few" |
 | D-261 | **Age comes before Gender** wherever a patient is registered or edited (patient form, bookings, the counter) | Owner: "after name the gender comes, then the age, Make it Age then Gender" |
+| D-262 | **The counter's register box asks for the Address too, optional** (amends D-260): suggestions as everywhere else; registered offline, it is sent later with the rest | Owner: "Add the Address field in New bill too, keep it optional not madatory" |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1644,3 +1646,9 @@ offered to the next patient, the saved list unreachable, a booking, the order in
 all three forms. The owner asked for a prompt to make the same changes in KAHC:
 `.backups/kahc-changes-2083-08-21/` (code only; KAHC is in Itahari, so its own
 places). Nothing here touches KAHC.
+
+### C-074  ·  2083-08-21  ·  Address on New bill
+
+Built D-262. **Verified:** typecheck; full suite 767; build; in Chromium on a local
+copy: registered with an address, without one, and offline (sent later). The KAHC
+hand-over (C-073) updated to match.
