@@ -87,6 +87,9 @@ product's name appears nowhere in ClinicNP (owner's instruction).
   to the formula. What is on screen is what is saved.
 - **Default result**: in the box when entry starts (never saved before).
 - A choice "Other" or "Others" opens a text box for any other answer.
+- **Bold on the report** (0042, D-255): the answers of a pick list (or Positive /
+  Negative) that print bold, several at once. "Others" ticked makes anything
+  typed under it bold. Read live from the catalogue, so old reports follow.
 
 ## Notes (D-222)
 

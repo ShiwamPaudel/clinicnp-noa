@@ -65,6 +65,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-07 C-036: typecheck clean, **59 files / 624 tests** green.
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
+- 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
 - 2083-08-19 C-069: **73 files / 749 tests** green; Sales return button and screen removed; Cancel bill also undoes later dues payments on the bill, so a cancelled bill nets to nothing in cash, bank and the patient's account (D-254). No migration. **Deploy** for it to take effect. Run vitest from `D:\` (upper case): from `d:\` Vite loads React twice on Windows and every hook test fails.
 - 2083-08-18 C-068: NOA's lab catalogue exported read-only for KAHC (owner: KAHC's catalogue to be exactly NOA's, prices too, KAHC-only rows deleted, signatures and margins too) in `.backups/kahc-lab-catalogue-2026-12-04/` (`noa-lab-catalogue.json` + sha256, `catalogue-summary.md`, `prompt.md` for the KAHC session). Nothing here touches KAHC.
 - 2083-08-17 C-067: **73 files / 747 tests** green; calculated lab values without trailing zeros (0.80 → 0.8), saved ones shown the same way (D-253). No migration. **Deploy** for it to take effect.
@@ -408,6 +409,9 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-252 | **A profile has its own "Note on the report"** (0041, `lab_test_groups.description`; Lab → Profiles form). Printed once, named, right after the profile's closed table, before its tests' notes (D-246). `getOrder` reads it live from the catalogue by `lab_order_tests.group_id` (`OrderResult.groupNote`), so reports already made show it. `saveProfile` keeps the note when none is sent (packages' saves). Also: the dashboard tile "From the shelf" reads **Pharmacy Sales** | Owner: "Similar to the notes on tests that appear outside of the test profile, configure the notes on profiles as well"; "'From the shelf' … rename it … 'Pharmacy Sales'." |
 | D-253 | **A calculated lab value has no zeros at the end of its decimals** (2083-08-17): `formatCalculated` rounds to the test's decimals, then `dropTrailingZeros` (0.80 → 0.8, 3.00 → 3, 2.50 → 2.5; 0.08 and 10.04 unchanged; -0 → 0). The decimals setting is now the most shown. Values already saved as "0.80" print and show on approval as "0.8" (`shownCalculated`: only where the field has a formula). Typed values are never touched ("7.0" stays) | Owner: "0.80, only 0.8 is required … if it's 0.08, then leave it as it is." |
 | D-254 | **A bill is kept or cancelled whole; no more sales returns** (2083-08-19): the Sales return / Refund button, `/bills/[id]/return` and `createSaleReturnAction` are gone (`createSaleReturn` stays in the repo for old data and tests). **Cancel bill = as if it never happened**: keeps its number, stays in the register marked Cancelled; every medicine back to its own batch; what was paid at the counter goes back out of the cash / bank (the books reverse the bill, 0025), and **payments made later against its dues are undone in the same transaction** (`voided_at`, non-advance; advances still go back to the pre-booking), so cash, bank and the patient's account all net to zero. Reversal dated the day of cancelling: the money was in the drawer until then, closed days stay as counted. A bill that already has a sales return refuses to cancel (`BillCancelProblem`), so nothing goes back twice. NOA had 3 cancelled bills, 0 returns, when this landed | Owner: "Remove Sales Return Button. The cancel bill will refund the Amount (meaning this bill never happend) - the invoice number will be used up tho but the cash / bank transaction didn't happen …, and the stock if it's medicine it shall be like it never got decuted." |
+| D-255 | **The lab ticks which pick-list answers print bold** (0042, `bold_options` on `lab_tests` and `lab_test_parameters`; `lib/lab-bold.ts`; Lab → Tests, "Bold on the report" under Default result). Several at once; Positive / Negative too; "Others" ticked = anything typed under it. Read live by `getOrder`, so old reports follow. A save that sends none keeps what is ticked. Set on live: Stool RBC (Seen, Few Seen), Undigested Food Particles (Few Seen); the +, ++, +++ and Others ticks are the lab's. Also on the report header: the right-hand lines start at the middle of the page, "Sample Collected On", "Report Released On" | Owner: "The terms that are few seen / seen shall be bold … add a section under tests … just like default values they can select." |
+| D-256 | **The Stock ledger takes several medicines** (up to 40, `lib/ledger-limits.ts`; repeated `item` in the address): an overview of all of them, then each one's ledger. One medicine looks as before | Owner: "the User can Choose to view Stock Ledger for Multiple Medicinal Items" |
+| D-257 | **Medicines with no stock that NOA never billed are switched off on live** (5,708 of category Medicine; 72 stay on; the ids are in `.backups/noa-items-switched-off-2026-12-07T06-16-01-623Z.json`). Consumable (207) and Other (812) left on: the owner said medicinal items, and was asked. A switched-off item is not offered on Purchases, Opening stock or the counter until it is ticked Active again on Items → Edit | Owner: "Medicinal items that have 0 Stock and isn't billed yet … Turn it off temperorily." |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1589,3 +1593,20 @@ the bill never happened (D-254): later dues payments are now undone with it.
 **Verified:** typecheck; full suite 749 (`dues.integration.test.ts`: cash
 drawer, stock, bank and patient account back to where they were; cancel refused
 after a return); sweep and audit unchanged (1 and 8, both older).
+
+### C-070  ·  2083-08-21  ·  Bold answers, report header, Stock ledger for several, unused medicines off
+
+Built D-255 and D-256, applied 0042 and D-257 to live (each rehearsed on a
+local copy; backup first). **Studied only, waiting for the owner:**
+(1) *Previous outstanding*: exists as Accounts → Entries → New → Starting
+balances (supplier, "Owed by us"). On live two payments of 2083-08-20 have
+nothing behind them: Tara Rs 25,742 (bills 3451, 3786; only Rs 1,584 of
+purchases recorded) and Tesla Rs 35,000 (none), so both suppliers read as
+overpaid. Nothing entered. Patients' old dues have no such screen.
+(2) *Consumables bills*: head 5400 "Laboratory reagents and kits" exists
+(Laboratory column) and a cash bill can go in as an Expense; on credit there
+is no way to owe a supplier without a medicine purchase (entries may not name
+suppliers). Proposed: an expense bill on a supplier, no stock.
+**Verified:** typecheck; full suite 757 (new `lab-bold.test.tsx`); build; on
+the local copy in Chromium: ticks saved, the report bold with the header lined
+up, the ledger with one and three medicines.
