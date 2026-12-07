@@ -36,6 +36,7 @@ on the day it is cancelled and keeps the original on its own day.
 | Test sent out (Result entry, 0027) | Outside laboratory charges — on the day the laboratory's price became known; an undo reversed on its day | the laboratory |
 | Supplier / lab payment | the supplier / laboratory | Cash, QR, or the bank chosen ("Bank (account not chosen)" when none) |
 | Transfer charge on a supplier / lab payment (0030) | Bank and wallet charges | the same money account as the payment — never the supplier or laboratory |
+| Expense on credit (Entries → Expense, Paid from "On credit") | the expense head, on the bill date | the supplier. No cash or bank moves until it is paid on the supplier's page, which posts as any supplier payment. Stock is not touched |
 | Delivery for a purchase (0030) | a payment voucher naming the purchase: Miscellaneous expenses (plus Bank and wallet charges for a transfer charge) | Cash, QR or the bank |
 | Pre-booking advance (0031) | Cash or QR; refunded the other way | Advances from patients — used by the bill through a dues payment of method `advance`; see Prebooking.md |
 | Stock out | the reason's expense (written off / clinic use / free samples / count difference) | Medicine stock. A return to the supplier posts once, as its purchase return |
@@ -69,8 +70,11 @@ what the other laboratory charges is the Outside laboratory charges expense.
 
 Vouchers may not name patients, suppliers or laboratories (only openings may
 name suppliers and laboratories), so those balances keep one home each.
-Opening balances for suppliers and laboratories also show on their own pages
-(`repos/party-openings.ts`).
+The one other case is an **expense on credit** (`isCreditBill`, D-259): a
+payment voucher whose one credit line is the supplier, carrying the bill's
+number; the same number from the same supplier is refused twice in a year.
+Opening balances and expense bills on credit also show on the supplier's or
+laboratory's own page (`repos/party-openings.ts`).
 
 ## Aging
 
