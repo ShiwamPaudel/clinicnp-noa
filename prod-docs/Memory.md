@@ -66,6 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
+- 2083-08-21 C-071: the 1,019 unused Consumable and Other items switched off on live (D-258; backup `.backups/noa-before-consumable-other-off-2026-12-07T06-55-25-473Z.json.gz`). No code changed.
 - 2083-08-19 C-069: **73 files / 749 tests** green; Sales return button and screen removed; Cancel bill also undoes later dues payments on the bill, so a cancelled bill nets to nothing in cash, bank and the patient's account (D-254). No migration. **Deploy** for it to take effect. Run vitest from `D:\` (upper case): from `d:\` Vite loads React twice on Windows and every hook test fails.
 - 2083-08-18 C-068: NOA's lab catalogue exported read-only for KAHC (owner: KAHC's catalogue to be exactly NOA's, prices too, KAHC-only rows deleted, signatures and margins too) in `.backups/kahc-lab-catalogue-2026-12-04/` (`noa-lab-catalogue.json` + sha256, `catalogue-summary.md`, `prompt.md` for the KAHC session). Nothing here touches KAHC.
 - 2083-08-17 C-067: **73 files / 747 tests** green; calculated lab values without trailing zeros (0.80 → 0.8), saved ones shown the same way (D-253). No migration. **Deploy** for it to take effect.
@@ -412,6 +413,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-255 | **The lab ticks which pick-list answers print bold** (0042, `bold_options` on `lab_tests` and `lab_test_parameters`; `lib/lab-bold.ts`; Lab → Tests, "Bold on the report" under Default result). Several at once; Positive / Negative too; "Others" ticked = anything typed under it. Read live by `getOrder`, so old reports follow. A save that sends none keeps what is ticked. Set on live: Stool RBC (Seen, Few Seen), Undigested Food Particles (Few Seen); the +, ++, +++ and Others ticks are the lab's. Also on the report header: the right-hand lines start at the middle of the page, "Sample Collected On", "Report Released On" | Owner: "The terms that are few seen / seen shall be bold … add a section under tests … just like default values they can select." |
 | D-256 | **The Stock ledger takes several medicines** (up to 40, `lib/ledger-limits.ts`; repeated `item` in the address): an overview of all of them, then each one's ledger. One medicine looks as before | Owner: "the User can Choose to view Stock Ledger for Multiple Medicinal Items" |
 | D-257 | **Medicines with no stock that NOA never billed are switched off on live** (5,708 of category Medicine; 72 stay on; the ids are in `.backups/noa-items-switched-off-2026-12-07T06-16-01-623Z.json`). Consumable (207) and Other (812) left on: the owner said medicinal items, and was asked. A switched-off item is not offered on Purchases, Opening stock or the counter until it is ticked Active again on Items → Edit | Owner: "Medicinal items that have 0 Stock and isn't billed yet … Turn it off temperorily." |
+| D-258 | **Consumable (207) and Other (812) items switched off on live too**: none had stock, a bill or a purchase. Only the 72 medicines in use stay on (ids in `.backups/noa-items-switched-off-2026-12-07T06-5*.json`) | Owner, asked after D-257: "For Pharmacy turn off items that aren't in stock and that aren't yet billed, cause only the remaining ones are what they require" |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1610,3 +1612,13 @@ suppliers). Proposed: an expense bill on a supplier, no stock.
 **Verified:** typecheck; full suite 757 (new `lab-bold.test.tsx`); build; on
 the local copy in Chromium: ticks saved, the report bold with the header lined
 up, the ledger with one and three medicines.
+
+### C-071  ·  2083-08-21  ·  The rest of the unused items off; credit expense bills proposed
+
+D-258 on live, backup first. Suppliers' opening amounts: the owner's staff will
+enter them later; no "Previous outstanding" box for now. **Proposed, waiting:**
+one form for paid and credit expense bills, inside Accounts → Entries → Expense:
+supplier, bill no., "Paid from" gains "On credit". No migration looks needed:
+`party-openings.ts` already reads every voucher line naming a supplier, whatever
+the type; what blocks it is `voucherPartyTypes` / `checkVoucher` (a payment must
+have a cash or bank line) and the "Opening balance" wording on the supplier page.
