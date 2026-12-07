@@ -344,17 +344,6 @@ export function PatientBar({
               />
             </Field>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Gender" htmlFor="counter-patient-sex">
-                <Select
-                  id="counter-patient-sex"
-                  value={form.sex}
-                  onChange={(e) => setForm((f) => ({ ...f, sex: e.target.value }))}
-                >
-                  <option value="f">Female</option>
-                  <option value="m">Male</option>
-                  <option value="o">Other</option>
-                </Select>
-              </Field>
               <Field label="Age" htmlFor="counter-patient-age">
                 <Input
                   id="counter-patient-age"
@@ -378,6 +367,17 @@ export function PatientBar({
                       {o.label}
                     </option>
                   ))}
+                </Select>
+              </Field>
+              <Field label="Gender" htmlFor="counter-patient-sex">
+                <Select
+                  id="counter-patient-sex"
+                  value={form.sex}
+                  onChange={(e) => setForm((f) => ({ ...f, sex: e.target.value }))}
+                >
+                  <option value="f">Female</option>
+                  <option value="m">Male</option>
+                  <option value="o">Other</option>
                 </Select>
               </Field>
             </div>
