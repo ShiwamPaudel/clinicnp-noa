@@ -66,6 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
+- 2083-08-22 C-076: **75 files / 769 tests** green; the report header's right side ends at the right margin (D-264). No migration. **Deploy** for it to take effect.
 - 2083-08-22 C-075: **75 files / 769 tests** green, `next build` passes; the lab report's header in aligned columns (D-263). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-074: **75 files / 767 tests** green, `pnpm build` passes; optional Address on New bill's register box (D-262). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-073: **75 files / 767 tests** green, `pnpm build` passes; Address suggestions (D-260), Age before Gender (D-261). No migration. **Deploy** for it to take effect.
@@ -423,6 +424,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-261 | **Age comes before Gender** wherever a patient is registered or edited (patient form, bookings, the counter) | Owner: "after name the gender comes, then the age, Make it Age then Gender" |
 | D-262 | **The counter's register box asks for the Address too, optional** (amends D-260): suggestions as everywhere else; registered offline, it is sent later with the rest | Owner: "Add the Address field in New bill too, keep it optional not madatory" |
 | D-263 | **The lab report's header lines up in columns**: on each side the labels, then the colons under one another, then the values (`HeaderLines`, report-sheet.tsx). Same wording, font and height, so pages break where they did; only a name, doctor or address too long for its column (about 6 cm) wraps sooner, under its own value. Reports are drawn when opened, so old ones follow | Owner: the header "looks untidy", with a picture of the aligned layout; existing reports too |
+| D-264 | **The report header's right side ends at the right margin** (amends D-263 and the 2083-08-21 start at the centre): as wide as its longest line, its lines still starting together; the left side takes the rest, so long names wrap later | Owner: "the right there's space on the right, can it be fixed too?" |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1660,3 +1662,9 @@ hand-over (C-073) updated to match.
 Built D-263. **Verified:** typecheck; full suite 769; build on a scratch database;
 in Chromium with made-up data, old against new: same header height and page count
 (1 and 5 pages), long names wrap under themselves, side margins 12 and 25 mm, PDF.
+
+### C-076  ·  2083-08-22  ·  Report header to the right margin
+
+Built D-264. **Verified:** typecheck; full suite 769; in Chromium with made-up data:
+no space on the right, same height and page count, no date wrapped at 110 screen
+sizes and zooms, PDF.

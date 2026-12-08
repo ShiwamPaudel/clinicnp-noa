@@ -80,7 +80,7 @@ describe("on the report", () => {
     expect(html.match(/font-weight:400[^>]*>Few Seen</g)).toHaveLength(1);
   });
 
-  it("starts the right-hand header lines at the middle, none pushed to the right edge", () => {
+  it("starts the right-hand header lines together, none set to the right", () => {
     const html = renderToStaticMarkup(<ReportBody d={view()} />);
     expect(html).not.toContain("text-align:right");
     expect(html).toContain("Sample Collected On");

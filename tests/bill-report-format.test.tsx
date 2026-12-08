@@ -150,6 +150,8 @@ describe("the report header's columns (owner, 2083-08-22)", () => {
   it("sets each side in three columns: label, colon, value", () => {
     const html = renderToStaticMarkup(<ReportBody d={view([result("Uric Acid")])} />);
     expect(html.match(/grid-template-columns:minmax\(\d+mm, max-content\) max-content minmax\(0, 1fr\)/g)).toHaveLength(2);
+    // the right side ends at the right margin, no empty strip beside it
+    expect(html).toContain("grid-template-columns:minmax(0, 1fr) max-content;");
     // a colon of its own on each of the ten lines, so they stand under one another
     expect(html.match(/<div[^>]*>:<\/div>/g)).toHaveLength(10);
   });

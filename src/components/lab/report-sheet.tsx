@@ -222,8 +222,9 @@ export function ReportBody({ d }: { d: ReportViewData }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 8,
+          // the right side is as wide as its longest line and ends at the margin; the left has the rest
+          gridTemplateColumns: "minmax(0, 1fr) max-content",
+          gap: 16,
           marginTop: 8,
           padding: "6px 0",
           borderTop: `1px solid ${INK}33`,
@@ -243,7 +244,7 @@ export function ReportBody({ d }: { d: ReportViewData }) {
             ["Address", d.patient.address],
           ]}
         />
-        {/* the right half, its lines starting together at the middle of the page (owner, 2083-08-21) */}
+        {/* its lines start together (owner, 2083-08-21) and the longest ends at the right margin (2083-08-22) */}
         <HeaderLines
           labelMm={36}
           lines={[
