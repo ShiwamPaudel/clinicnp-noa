@@ -118,11 +118,22 @@ export function ReportSignatures({ d, className }: { d: ReportViewData; classNam
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+/**
+ * One half of the header in three columns: the labels, the colons under one
+ * another, the values starting together (owner, 2083-08-22). A long name or
+ * address wraps under its own value. The label column is at least `labelMm`
+ * wide and widens to its longest label, so a label never wraps.
+ */
+function HeaderLines({ labelMm, lines }: { labelMm: number; lines: [label: string, value: string][] }) {
   return (
-    <div>
-      <span style={{ color: MUTED }}>{label}: </span>
-      <span style={{ fontWeight: 600 }}>{value || "-"}</span>
+    <div style={{ display: "grid", gridTemplateColumns: `minmax(${labelMm}mm, max-content) max-content minmax(0, 1fr)`, alignContent: "start" }}>
+      {lines.map(([label, value]) => (
+        <Fragment key={label}>
+          <div style={{ color: MUTED, whiteSpace: "nowrap" }}>{label}</div>
+          <div style={{ color: MUTED, padding: "0 8px" }}>:</div>
+          <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{value || "-"}</div>
+        </Fragment>
+      ))}
     </div>
   );
 }
@@ -221,22 +232,28 @@ export function ReportBody({ d }: { d: ReportViewData }) {
         }}
       >
         {/* owner, 2083-08-08/09: five lines a side; Age / Gender on one line, as on the bill */}
-        <div>
-          <Line label="Name" value={d.patient.name} />
-          <Line label="Age / Gender" value={[d.patient.age, d.patient.gender].filter(Boolean).join(" / ")} />
-          {/* the doctor picked on the bill; nobody chosen is Self (0037) */}
-          <Line label="Referred by" value={d.order.referredBy || "Self"} />
-          <Line label="Cust. No." value={d.patient.patientNo} />
-          <Line label="Address" value={d.patient.address} />
-        </div>
+        <HeaderLines
+          labelMm={25}
+          lines={[
+            ["Name", d.patient.name],
+            ["Age / Gender", [d.patient.age, d.patient.gender].filter(Boolean).join(" / ")],
+            // the doctor picked on the bill; nobody chosen is Self (0037)
+            ["Referred by", d.order.referredBy || "Self"],
+            ["Cust. No.", d.patient.patientNo],
+            ["Address", d.patient.address],
+          ]}
+        />
         {/* the right half, its lines starting together at the middle of the page (owner, 2083-08-21) */}
-        <div>
-          <Line label="Lab ID No." value={d.order.orderNo} />
-          <Line label="Invoice No." value={d.order.invoiceLabel} />
-          <Line label="Sample Collected On" value={d.order.collectedOn} />
-          <Line label="Results Entered On" value={d.order.receivedOn} />
-          <Line label="Report Released On" value={d.order.releasedOn} />
-        </div>
+        <HeaderLines
+          labelMm={36}
+          lines={[
+            ["Lab ID No.", d.order.orderNo],
+            ["Invoice No.", d.order.invoiceLabel],
+            ["Sample Collected On", d.order.collectedOn],
+            ["Results Entered On", d.order.receivedOn],
+            ["Report Released On", d.order.releasedOn],
+          ]}
+        />
       </div>
 
       {d.sections.map((s) => {

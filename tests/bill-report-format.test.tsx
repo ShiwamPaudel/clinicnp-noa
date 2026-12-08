@@ -138,11 +138,32 @@ describe("the report header", () => {
   it("has the patient on the left and the numbers and dates on the right, five a side", () => {
     const t = text(renderToStaticMarkup(<ReportBody d={view([result("Uric Acid")])} />));
     expect(t).toMatch(
-      /Name: Ram Thapa Age \/ Gender: 52Y \/ Male Referred by: Dr. Sample Cust. No.: P-000003 Address: Itahari/,
+      /Name : Ram Thapa Age \/ Gender : 52Y \/ Male Referred by : Dr\. Sample Cust\. No\. : P-000003 Address : Itahari/,
     );
     expect(t).toMatch(
-      /Lab ID No.: LAB-000003 Invoice No.: 000003 Sample Collected On: 08-08-2083 \/ 9:10 AM Results Entered On: 08-08-2083 \/ 10:00 AM Report Released On: 08-08-2083 \/ 4:00 PM/,
+      /Lab ID No\. : LAB-000003 Invoice No\. : 000003 Sample Collected On : 08-08-2083 \/ 9:10 AM Results Entered On : 08-08-2083 \/ 10:00 AM Report Released On : 08-08-2083 \/ 4:00 PM/,
     );
+  });
+});
+
+describe("the report header's columns (owner, 2083-08-22)", () => {
+  it("sets each side in three columns: label, colon, value", () => {
+    const html = renderToStaticMarkup(<ReportBody d={view([result("Uric Acid")])} />);
+    expect(html.match(/grid-template-columns:minmax\(\d+mm, max-content\) max-content minmax\(0, 1fr\)/g)).toHaveLength(2);
+    // a colon of its own on each of the ten lines, so they stand under one another
+    expect(html.match(/<div[^>]*>:<\/div>/g)).toHaveLength(10);
+  });
+
+  it("prints - where there is nothing, and Self where nobody referred", () => {
+    const v = view([result("Uric Acid")]);
+    const t = text(
+      renderToStaticMarkup(
+        <ReportBody d={{ ...v, patient: { ...v.patient, address: "" }, order: { ...v.order, referredBy: "", collectedOn: "" } }} />,
+      ),
+    );
+    expect(t).toContain("Address : - ");
+    expect(t).toContain("Referred by : Self ");
+    expect(t).toContain("Sample Collected On : - Results Entered On");
   });
 });
 
@@ -206,6 +227,6 @@ describe("Referred by on the report (0037)", () => {
   it("prints Self when no doctor was picked on the bill", () => {
     const d = view([result("Uric Acid")]);
     const t = text(renderToStaticMarkup(<ReportBody d={{ ...d, order: { ...d.order, referredBy: "" } }} />));
-    expect(t).toContain("Referred by: Self");
+    expect(t).toContain("Referred by : Self");
   });
 });

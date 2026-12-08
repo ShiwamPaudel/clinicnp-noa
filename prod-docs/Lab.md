@@ -143,7 +143,8 @@ paged preview and for the patient's `/r/` page.
   when a report is drawn, so existing reports show it too.
 - Line height 1.3 and tight padding, so more tests fit on a page; the font
   sizes are unchanged. The header row's underline is 25% ink.
-- **Header (D-207, D-213, D-245):** left Name, Age / Gender, Referred by,
+- **Header (D-207, D-213, D-245, D-263):** each side in three columns, the
+  labels, the colons under one another, the values starting together; left Name, Age / Gender, Referred by,
   Cust. No. (was Patient No.), Address; right Lab ID No., Invoice No.,
   Sample Collected on, Results Entered On (was Sample Received on;
   `lab_orders.received_at`, 0032, the first save in Result entry with a

@@ -83,7 +83,7 @@ describe("on the report", () => {
   it("starts the right-hand header lines at the middle, none pushed to the right edge", () => {
     const html = renderToStaticMarkup(<ReportBody d={view()} />);
     expect(html).not.toContain("text-align:right");
-    expect(html).toContain("Sample Collected On: ");
-    expect(html).toContain("Report Released On: ");
+    expect(html).toContain("Sample Collected On");
+    expect(html).toContain("Report Released On");
   });
 });
