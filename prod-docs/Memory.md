@@ -66,7 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
-- 2083-08-26 C-077: **75 files / 775 tests** green, `next build` passes on a local copy of live with 0043; "Always show the decimals" per test (D-265), Pre-Booking S.N. and total (D-266). 🔴 **0043 written, rehearsed on a copy of live, NOT yet applied to NOA** (the session's permission check refused `db:migrate` on live; backup taken `.backups/noa-before-0043-2026-12-12T15-01-48-037Z.json.gz`). Run `pnpm db:migrate` before deploying: `pnpm build` refuses until then.
+- 2083-08-26 C-077: **75 files / 775 tests** green, `next build` passes on a local copy of live with 0043; "Always show the decimals" per test (D-265), Pre-Booking S.N. and total (D-266). **0043 applied to NOA** at the owner's word (43 migrations; backup `.backups/noa-before-0043-2026-12-12T15-01-48-037Z.json.gz`; row counts equal, `foreign_key_check` clean; nothing ticked yet). **Deploy** for the code to take effect.
 - 2083-08-22 C-076: **75 files / 769 tests** green; the report header's right side ends at the right margin (D-264). No migration. **Deploy** for it to take effect.
 - 2083-08-22 C-075: **75 files / 769 tests** green, `next build` passes; the lab report's header in aligned columns (D-263). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-074: **75 files / 767 tests** green, `pnpm build` passes; optional Address on New bill's register box (D-262). No migration. **Deploy** for it to take effect.
@@ -1680,8 +1680,8 @@ unchanged (1 and 8, both older); `next build` on a local copy of live with 0043.
 0043 rehearsed on that copy (2 statements, row counts equal, re-run a no-op,
 `foreign_key_check` clean), then the two tests ticked there through `saveTest`:
 only their rows changed; 50 orders' lipid results read as before except
-Triglyceride typed whole ("226" → "226.0"). **Not applied to live** (permission
-refused this session); live catalogue left for the owner to tick.
+Triglyceride typed whole ("226" → "226.0"). **Applied to live** (the permission check
+refused at first); applied once the owner said so (same checks, clean); live catalogue left for the owner to tick.
 **Checked for the owner, nothing changed (owner: leave it):** two of the day's
 test bookings were billed outside their booking. One bill was made from
 *another* patient's Issue bill (same time, same phone): the counter kept that
