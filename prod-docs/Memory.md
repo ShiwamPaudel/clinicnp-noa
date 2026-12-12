@@ -1690,3 +1690,5 @@ wrong booking reads Billed and the right one still shows Issue bill. The other
 was billed from New Bill with the patient registered again. Both duplicates
 are for an Admin to merge. Not built (not asked): a counter guard against
 changing the patient on a pre-booking bill.
+Hand-over for KAHC (owner asked): `.backups/kahc-changes-2083-08-26/` (`prompt.md` +
+`noa-changes.patch`, code, tests and 0043 only). Nothing here touches KAHC.
