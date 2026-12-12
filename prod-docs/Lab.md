@@ -82,6 +82,11 @@ product's name appears nowhere in ClinicNP (owner's instruction).
 - **Formula** (numeric tests and values only): `{short code}` of another test,
   `{Value}` of the same test, `{code.Value}`; numbers, + - * / ( ). Checked
   on save. **Decimals**: rounding of the worked-out value, 2 when empty.
+- **Always show the decimals** (0043, D-265), ticked per test or value:
+  zeros are added up to the Decimals, worked out or typed (2 → "2.0"), when
+  the box is left, when saved and when shown. Never cuts a typed value
+  (2.25 stays). Unticked: a worked-out value drops its trailing zeros
+  (0.80 → 0.8, D-253) and a typed one stays as typed.
 - Result entry fills a calculated box as its inputs are typed, marked
   "Calculated"; typing over it keeps the typed value, emptying it hands it back
   to the formula. What is on screen is what is saved.

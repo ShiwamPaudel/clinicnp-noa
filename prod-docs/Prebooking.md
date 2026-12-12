@@ -23,6 +23,10 @@ at a time:
   `appointment_id`) the first time an advance is taken on it or a bill issued.
 - **Book a consultation** — the doctor cards, each opening the doctor's day.
 
+Both lists number their rows (**S.N.**). Under the tests list: **Total
+patients booked for today: N** (another day: its date), counting Waiting and
+Billed; Cancelled and Did not come are named beside it, not counted (D-266).
+
 The booking dialog shows the **Total** of the booked services at today's
 rates; the counter can still change a rate when the bill is made.
 

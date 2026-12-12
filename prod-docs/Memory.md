@@ -66,6 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
+- 2083-08-26 C-077: **75 files / 775 tests** green, `next build` passes on a local copy of live with 0043; "Always show the decimals" per test (D-265), Pre-Booking S.N. and total (D-266). 🔴 **0043 written, rehearsed on a copy of live, NOT yet applied to NOA** (the session's permission check refused `db:migrate` on live; backup taken `.backups/noa-before-0043-2026-12-12T15-01-48-037Z.json.gz`). Run `pnpm db:migrate` before deploying: `pnpm build` refuses until then.
 - 2083-08-22 C-076: **75 files / 769 tests** green; the report header's right side ends at the right margin (D-264). No migration. **Deploy** for it to take effect.
 - 2083-08-22 C-075: **75 files / 769 tests** green, `next build` passes; the lab report's header in aligned columns (D-263). No migration. **Deploy** for it to take effect.
 - 2083-08-21 C-074: **75 files / 767 tests** green, `pnpm build` passes; optional Address on New bill's register box (D-262). No migration. **Deploy** for it to take effect.
@@ -425,6 +426,8 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-262 | **The counter's register box asks for the Address too, optional** (amends D-260): suggestions as everywhere else; registered offline, it is sent later with the rest | Owner: "Add the Address field in New bill too, keep it optional not madatory" |
 | D-263 | **The lab report's header lines up in columns**: on each side the labels, then the colons under one another, then the values (`HeaderLines`, report-sheet.tsx). Same wording, font and height, so pages break where they did; only a name, doctor or address too long for its column (about 6 cm) wraps sooner, under its own value. Reports are drawn when opened, so old ones follow | Owner: the header "looks untidy", with a picture of the aligned layout; existing reports too |
 | D-264 | **The report header's right side ends at the right margin** (amends D-263 and the 2083-08-21 start at the centre): as wide as its longest line, its lines still starting together; the left side takes the rest, so long names wrap later | Owner: "the right there's space on the right, can it be fixed too?" |
+| D-265 | **"Always show the decimals", ticked per test or value** (0043 `fixed_decimals` on `lab_tests` and `lab_test_parameters`; Lab → Tests, under Formula / Decimals, numbers only). Ticked: zeros are added up to the Decimals (empty = 2), worked out (`formatCalculated(v, d, true)`: 2 → "2.0") or typed (`keptValue` / `padDecimals`: on leaving the box, again when the server saves, and when shown, so results saved before read "2.0" too, approved reports included). A typed value with more decimals is never cut (2.25 stays), "<0.1" and words untouched. **Unticked tests are exactly as before** (D-253 for worked-out values; typed values as typed), so VLDL, TC/HDL, PCV and Uric Acid, already at Decimals 1, do not change. A page opened before 0043 sends no tick and keeps what is saved | Owner, 2083-08-26: LDL/HDL Ratio at Decimals 1 "doesn't show the decimal … if the calculated value or the user types 2 then it shall appear as 2.0"; Triglyceride the same, typed. Asked whether every test should pad: "only for selected ones, not all … for all the existing ones, keep as it is"; the owner ticks the tests themselves (Triglyceride also needs its Decimals set to 1). Typed with more decimals: "leave it as typed". |
+| D-266 | **Pre-Booking numbers its rows and totals the day**: an S.N. column on both lists (tests and consultations), and under "Tests and services booked" "Total patients booked for today: N" (another day: its date in words). N counts Waiting and Billed; Cancelled and Did not come are left out and named beside it when there are any | Owner, 2083-08-26: "Add a Serial Number beside that list and add a Total Patient Booked for Today … so they don't need to count each row"; chose "tests list, minus closed". |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1668,3 +1671,22 @@ in Chromium with made-up data, old against new: same header height and page coun
 Built D-264. **Verified:** typecheck; full suite 769; in Chromium with made-up data:
 no space on the right, same height and page count, no date wrapped at 110 screen
 sizes and zooms, PDF.
+
+### C-077  ·  2083-08-26  ·  Always show the decimals; Pre-Booking S.N. and total; a booking billed under another
+
+Built D-265 (0043) and D-266. **Verified:** typecheck; full suite 775 (75 files;
+`lab-formula.test.ts`, `lab-formula.integration.test.ts`); sweep and audit
+unchanged (1 and 8, both older); `next build` on a local copy of live with 0043.
+0043 rehearsed on that copy (2 statements, row counts equal, re-run a no-op,
+`foreign_key_check` clean), then the two tests ticked there through `saveTest`:
+only their rows changed; 50 orders' lipid results read as before except
+Triglyceride typed whole ("226" → "226.0"). **Not applied to live** (permission
+refused this session); live catalogue left for the owner to tick.
+**Checked for the owner, nothing changed (owner: leave it):** two of the day's
+test bookings were billed outside their booking. One bill was made from
+*another* patient's Issue bill (same time, same phone): the counter kept that
+booking while the patient was swapped for a newly registered duplicate, so the
+wrong booking reads Billed and the right one still shows Issue bill. The other
+was billed from New Bill with the patient registered again. Both duplicates
+are for an Admin to merge. Not built (not asked): a counter guard against
+changing the patient on a pre-booking bill.
