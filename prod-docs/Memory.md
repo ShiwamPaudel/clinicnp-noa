@@ -1709,3 +1709,5 @@ offline and sent later, register, bill page, day close. `/billing` loads 157 kB 
 **Applied to live** once the owner said so (backup first; same checks, clean);
 the owner pushes. The PDF user manual was not rebuilt; the HTML guide was.
 Bills cleared through Dues before this still read "Dues" / "Dues cleared".
+Hand-over for KAHC (owner asked): `.backups/kahc-changes-2083-09-01/` (`prompt.md` +
+`noa-changes.patch`, code, tests and 0044 only). Nothing here touches KAHC.
