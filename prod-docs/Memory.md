@@ -66,7 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
-- 2083-09-01 C-078: **77 files / 797 tests** green, `next build` passes on a local copy of live with 0044; "Cash + QR" at the counter (D-267). **0044 is NOT yet applied to NOA**: apply it before deploying (the build refuses to go ahead of it).
+- 2083-09-01 C-078: **77 files / 797 tests** green, `next build` passes on a local copy of live with 0044; "Cash + QR" at the counter (D-267). **0044 applied to NOA** at the owner's word (44 migrations; backup `.backups/noa-before-0044-2026-12-16T09-09-07-331Z.json.gz`; 163 bills before and after, `foreign_key_check` clean, every balance and 15 day closes the same under the old code and the new). **Deploy** for the code to take effect.
 - 2083-08-26 C-077: **75 files / 775 tests** green, `next build` passes on a local copy of live with 0043; "Always show the decimals" per test (D-265), Pre-Booking S.N. and total (D-266). **0043 applied to NOA** at the owner's word (43 migrations; backup `.backups/noa-before-0043-2026-12-12T15-01-48-037Z.json.gz`; row counts equal, `foreign_key_check` clean; nothing ticked yet). **Deploy** for the code to take effect.
 - 2083-08-22 C-076: **75 files / 769 tests** green; the report header's right side ends at the right margin (D-264). No migration. **Deploy** for it to take effect.
 - 2083-08-22 C-075: **75 files / 769 tests** green, `next build` passes; the lab report's header in aligned columns (D-263). No migration. **Deploy** for it to take effect.
@@ -1706,6 +1706,6 @@ no-op, and every account, all 433 journal lines and 11 day closes byte for byte 
 same under the old code and the new; `next build`; in Chromium there: a split bill,
 short and over refused, Enter from box to box, a cash bill after it, one made
 offline and sent later, register, bill page, day close. `/billing` loads 157 kB of script (gzip).
-**Next:** apply 0044 to live once the owner says so (backup first), then the owner
-pushes. The PDF user manual was not rebuilt; the HTML guide was.
+**Applied to live** once the owner said so (backup first; same checks, clean);
+the owner pushes. The PDF user manual was not rebuilt; the HTML guide was.
 Bills cleared through Dues before this still read "Dues" / "Dues cleared".
