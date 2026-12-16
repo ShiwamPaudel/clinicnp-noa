@@ -91,6 +91,7 @@ export function billRequestBody(bill: OutboxBill): Record<string, unknown> {
     dateAd: bill.dateAd,
     patientName: bill.patientName,
     paymentMethod: bill.paymentMethod,
+    splitQrPaisa: bill.splitQrPaisa,
     tenderedPaisa: bill.tenderedPaisa,
     paidNowPaisa: bill.paidNowPaisa,
     paidNowMethod: bill.paidNowMethod,

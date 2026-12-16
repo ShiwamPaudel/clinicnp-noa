@@ -76,7 +76,9 @@ export interface PrintBill {
   billDiscountPaisa: number;
   vatPaisa: number;
   totalPaisa: number;
-  paymentMethod: "cash" | "qr" | "credit";
+  paymentMethod: "cash" | "qr" | "credit" | "split";
+  /** what was paid at the counter in cash and by QR together: the QR part (0044) */
+  splitQrPaisa?: number;
   tenderedPaisa: number;
   changePaisa: number;
   /** on a bill on dues: what was paid at the counter, how, and what was left owing */

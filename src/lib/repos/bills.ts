@@ -25,7 +25,7 @@ import { createPatient } from "@/lib/repos/patients";
 import { getServiceForBilling, lastConsultationAd, packageContentsByService } from "@/lib/repos/services";
 import { getDoctor } from "@/lib/repos/doctors";
 import { resolveFollowup, doctorSharePaisa } from "@/lib/clinic-calc";
-import { splitAtSale, type MoneyMethod } from "@/lib/dues";
+import { splitAtSale, splitPaid, methodShown, type CounterMethod, type MoneyMethod } from "@/lib/dues";
 import { DUE_FACTS_SQL, balanceOfRow } from "@/lib/repos/dues";
 import { openLabOrderForBill, cancelLabOrderForBill } from "@/lib/repos/lab-orders";
 import { bookingTermsTx, settleBookingOnBillTx, releaseBookingOnBillCancelTx } from "@/lib/repos/prebookings";
@@ -62,7 +62,9 @@ export interface IngestBillInput {
   dateBs: string;
   dateAd: string;
   patientName: string;
-  paymentMethod: "cash" | "qr" | "credit";
+  paymentMethod: CounterMethod;
+  /** on a bill paid in cash and by QR together ('split'): the QR part (0044) */
+  splitQrPaisa?: number;
   tenderedPaisa: number;
   /**
    * On a bill on dues ('credit'), what was paid at the counter; the rest is
@@ -561,17 +563,24 @@ export async function ingestBill(input: IngestBillInput): Promise<IngestResult> 
     // billed (the same booking issued twice) brings nothing.
     const booking = input.prebookingId ? await bookingTermsTx(tx, input.prebookingId) : null;
     const advanceUsed = booking?.live ? advanceAgainst(total, booking.advancePaisa).usedPaisa : 0;
+    // Paid in cash and by QR together (0044): the QR part is kept beside the
+    // method, divided against the total worked out here.
+    const split =
+      input.paymentMethod === "split"
+        ? splitPaid(total - advanceUsed, input.splitQrPaisa ?? 0)
+        : null;
+    const counterMethod = input.paymentMethod === "split" ? split!.method : input.paymentMethod;
     const payment =
       advanceUsed > 0
         ? {
             method: "credit" as const,
             paidNow:
-              input.paymentMethod === "credit"
+              counterMethod === "credit"
                 ? Math.min(input.paidNowPaisa ?? 0, total - advanceUsed)
                 : total - advanceUsed,
-            paidNowMethod: (input.paymentMethod === "credit" ? (input.paidNowMethod ?? "cash") : input.paymentMethod) as MoneyMethod,
+            paidNowMethod: (counterMethod === "credit" ? (input.paidNowMethod ?? "cash") : counterMethod) as MoneyMethod,
           }
-        : { method: input.paymentMethod, paidNow: input.paidNowPaisa ?? 0, paidNowMethod: input.paidNowMethod ?? "cash" };
+        : { method: counterMethod, paidNow: input.paidNowPaisa ?? 0, paidNowMethod: input.paidNowMethod ?? "cash" };
 
     // What was paid now and what is left owing, against the total worked out
     // here rather than the counter's preview of it.
@@ -639,8 +648,8 @@ export async function ingestBill(input: IngestBillInput): Promise<IngestResult> 
                subtotal_paisa, discount_paisa, vat_paisa, total_paisa,
                payment_method, tendered_paisa, status, user_id, client_created_at,
                synced_at, patient_id, visit_id, kind, due_paisa, paid_now_method,
-               referred_by_doctor_id, referred_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               referred_by_doctor_id, referred_by, split_qr_paisa)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         input.id,
         invoiceNo,
@@ -653,7 +662,8 @@ export async function ingestBill(input: IngestBillInput): Promise<IngestResult> 
         vatPaisa,
         total,
         sale.method,
-        input.tenderedPaisa,
+        // what was handed over and the change belong to a cash bill only
+        split ? 0 : input.tenderedPaisa,
         input.userId,
         input.clientCreatedAt,
         now,
@@ -664,6 +674,7 @@ export async function ingestBill(input: IngestBillInput): Promise<IngestResult> 
         sale.paidNowMethod,
         referredByDoctorId,
         referredBy,
+        split?.splitQrPaisa ?? 0,
       ],
     });
 
@@ -810,7 +821,10 @@ export interface BillListRow {
   dateBs: string;
   patientName: string;
   totalPaisa: number;
+  /** cash / qr / credit, or split: part cash and part QR (`methodShown`) */
   paymentMethod: string;
+  /** paid in cash and by QR together: the QR part; 0 on any other bill (0044) */
+  splitQrPaisa: number;
   status: string;
   /** pharmacy / clinic / mixed, derived at ingest */
   kind: string;
@@ -829,7 +843,8 @@ function mapBillRow(r: Row): BillListRow {
     dateBs: r.date_bs as string,
     patientName: (r.patient_name as string) ?? "",
     totalPaisa: Number(r.total_paisa),
-    paymentMethod: r.payment_method as string,
+    paymentMethod: methodShown(r.payment_method as string, Number(r.split_qr_paisa ?? 0)),
+    splitQrPaisa: Number(r.split_qr_paisa ?? 0),
     status: r.status as string,
     kind: (r.kind as string) ?? "pharmacy",
     patientNo: r.patient_no == null ? null : Number(r.patient_no),

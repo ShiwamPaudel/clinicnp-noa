@@ -135,8 +135,9 @@ export async function daySummary(fromIso: string, toIso: string = fromIso): Prom
     args: [fromIso, toIso],
   });
   // A bill on dues puts only its paid part in the drawer, in the way it was
-  // paid; the rest is owed. Every bill lands wholly in the three columns, so
-  // they still add up to gross sales.
+  // paid; the rest is owed. One paid in cash and by QR together is stored as
+  // cash with its QR part beside it (0044), which moves across. Every bill
+  // lands wholly in the three columns, so they still add up to gross sales.
   const method = await db().execute({
     sql: `SELECT
             IFNULL(SUM(CASE
@@ -144,12 +145,12 @@ export async function daySummary(fromIso: string, toIso: string = fromIso): Prom
               WHEN b.payment_method = 'credit'
                AND COALESCE(b.paid_now_method, 'cash') = 'cash'
                 THEN b.total_paisa - ${OWED_AT_SALE_SQL}
-              ELSE 0 END), 0) AS cash,
+              ELSE 0 END - b.split_qr_paisa), 0) AS cash,
             IFNULL(SUM(CASE
               WHEN b.payment_method = 'qr' THEN b.total_paisa
               WHEN b.payment_method = 'credit' AND b.paid_now_method = 'qr'
                 THEN b.total_paisa - ${OWED_AT_SALE_SQL}
-              ELSE 0 END), 0) AS qr,
+              ELSE 0 END + b.split_qr_paisa), 0) AS qr,
             IFNULL(SUM(${OWED_AT_SALE_SQL}), 0) AS on_dues
           FROM bills b WHERE ${NOT_CANCELLED} AND b.date_ad BETWEEN ? AND ?`,
     args: [fromIso, toIso],

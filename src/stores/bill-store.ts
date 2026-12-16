@@ -16,7 +16,8 @@ import {
 } from "@/lib/bill-calc";
 import type { DiscountMode } from "@/lib/discount";
 
-export type PaymentMethod = "cash" | "qr" | "credit";
+/** 'split' is part in cash and part by QR: "Cash + QR" on screen. */
+export type PaymentMethod = "cash" | "qr" | "credit" | "split";
 
 /**
  * The patient attached to this bill. A medicine-only bill may leave it empty;
@@ -64,6 +65,9 @@ interface BillState {
   patientName: string;
   paymentMethod: PaymentMethod;
   tenderedPaisa: number;
+  /** "Cash + QR": what was typed in each box; null = not typed, so it follows the other */
+  splitCashPaisa: number | null;
+  splitQrPaisa: number | null;
   /** on a bill on dues: what the patient is paying now; the rest is owed */
   paidNowPaisa: number;
   paidNowMethod: "cash" | "qr";
@@ -102,6 +106,8 @@ interface BillState {
   setPatientName: (name: string) => void;
   setPaymentMethod: (m: PaymentMethod) => void;
   setTendered: (paisa: number) => void;
+  setSplitCash: (paisa: number | null) => void;
+  setSplitQr: (paisa: number | null) => void;
   setPaidNow: (paisa: number) => void;
   setPaidNowMethod: (m: "cash" | "qr") => void;
   setBillDiscount: (paisa: number) => void;
@@ -165,6 +171,8 @@ export const useBillStore = create<BillState>((set) => ({
   patientName: "",
   paymentMethod: "cash",
   tenderedPaisa: 0,
+  splitCashPaisa: null,
+  splitQrPaisa: null,
   paidNowPaisa: 0,
   paidNowMethod: "cash",
   billDiscountPaisa: 0,
@@ -329,6 +337,8 @@ export const useBillStore = create<BillState>((set) => ({
   setPatientName: (name) => set({ patientName: name }),
   setPaymentMethod: (m) => set({ paymentMethod: m }),
   setTendered: (paisa) => set({ tenderedPaisa: Math.max(0, paisa) }),
+  setSplitCash: (paisa) => set({ splitCashPaisa: paisa === null ? null : Math.max(0, paisa) }),
+  setSplitQr: (paisa) => set({ splitQrPaisa: paisa === null ? null : Math.max(0, paisa) }),
   setPaidNow: (paisa) => set({ paidNowPaisa: Math.max(0, paisa) }),
   setPaidNowMethod: (m) => set({ paidNowMethod: m }),
   setBillDiscount: (paisa) => set({ billDiscountPaisa: Math.max(0, paisa) }),
@@ -349,6 +359,8 @@ export const useBillStore = create<BillState>((set) => ({
       patientName: "",
       paymentMethod: "cash",
       tenderedPaisa: 0,
+      splitCashPaisa: null,
+      splitQrPaisa: null,
       paidNowPaisa: 0,
       paidNowMethod: "cash",
       billDiscountPaisa: 0,
@@ -367,6 +379,8 @@ export const useBillStore = create<BillState>((set) => ({
       patientName: patient?.name ?? patientName,
       paymentMethod: "cash",
       tenderedPaisa: 0,
+      splitCashPaisa: null,
+      splitQrPaisa: null,
       paidNowPaisa: 0,
       paidNowMethod: "cash",
       billDiscountPaisa: 0,

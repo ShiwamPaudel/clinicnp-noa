@@ -120,7 +120,9 @@ export interface OutboxBill {
   /** the patient's details, when the registration may not have landed yet */
   patient?: InlinePatient;
   visitId?: string;
-  paymentMethod: "cash" | "qr" | "credit";
+  paymentMethod: "cash" | "qr" | "credit" | "split";
+  /** paid in cash and by QR together ('split'): the QR part; the rest is cash */
+  splitQrPaisa?: number;
   tenderedPaisa: number;
   /** on a bill on dues: what was paid at the counter, and how */
   paidNowPaisa?: number;

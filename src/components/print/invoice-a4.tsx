@@ -5,6 +5,7 @@ import type { PrintBill } from "@/lib/print-types";
 const METHOD_LABEL: Record<string, string> = {
   cash: "Cash",
   qr: "QR / digital wallet",
+  split: "Cash + QR",
   credit: "Dues",
 };
 
@@ -25,6 +26,20 @@ export function InvoiceA4({ bill }: { bill: PrintBill }) {
   const c = bill.company;
   const hasServices = (bill.serviceLines?.length ?? 0) > 0;
   const hasMedicines = bill.lines.length > 0;
+  // Paid in cash and by QR together: each amount prints on its own line (0044).
+  const qrPart = bill.splitQrPaisa ?? 0;
+  const paidBoth = (paidPaisa: number) => (
+    <>
+      <tr>
+        <td>Paid (Cash)</td>
+        <td className="a4-r">{formatPaisa(Math.max(0, paidPaisa - qrPart))}</td>
+      </tr>
+      <tr>
+        <td>Paid (QR)</td>
+        <td className="a4-r">{formatPaisa(qrPart)}</td>
+      </tr>
+    </>
+  );
 
   return (
     <div className="invoice-a4">
@@ -218,7 +233,7 @@ export function InvoiceA4({ bill }: { bill: PrintBill }) {
                     <td className="a4-r">{formatPaisa(bill.advance.handBackPaisa)}</td>
                   </tr>
                 )}
-                {bill.paymentMethod !== "credit" && (
+                {(bill.paymentMethod === "cash" || bill.paymentMethod === "qr") && (
                   <tr>
                     <td>Paid ({bill.paymentMethod === "qr" ? "QR" : "Cash"})</td>
                     <td className="a4-r">{formatPaisa(Math.max(0, bill.totalPaisa - bill.advance.usedPaisa))}</td>
@@ -226,6 +241,7 @@ export function InvoiceA4({ bill }: { bill: PrintBill }) {
                 )}
               </>
             )}
+            {bill.paymentMethod === "split" && paidBoth(bill.totalPaisa - (bill.advance?.usedPaisa ?? 0))}
             {bill.paymentMethod === "cash" && bill.tenderedPaisa > 0 && (
               <>
                 <tr>
@@ -243,15 +259,19 @@ export function InvoiceA4({ bill }: { bill: PrintBill }) {
                 bill's own date: later payments are not printed back onto it. */}
             {bill.paymentMethod === "credit" && bill.duePaisa != null && !(bill.advance && bill.duePaisa === 0 && (bill.paidNowPaisa ?? 0) === 0) && (
               <>
-                <tr>
-                  <td>
-                    Paid
-                    {bill.paidNowMethod && (bill.paidNowPaisa ?? 0) > 0
-                      ? ` (${bill.paidNowMethod === "qr" ? "QR" : "Cash"})`
-                      : ""}
-                  </td>
-                  <td className="a4-r">{formatPaisa(bill.paidNowPaisa ?? 0)}</td>
-                </tr>
+                {qrPart > 0 ? (
+                  paidBoth(bill.paidNowPaisa ?? 0)
+                ) : (
+                  <tr>
+                    <td>
+                      Paid
+                      {bill.paidNowMethod && (bill.paidNowPaisa ?? 0) > 0
+                        ? ` (${bill.paidNowMethod === "qr" ? "QR" : "Cash"})`
+                        : ""}
+                    </td>
+                    <td className="a4-r">{formatPaisa(bill.paidNowPaisa ?? 0)}</td>
+                  </tr>
+                )}
                 <tr className="a4-grand">
                   <td>Balance due</td>
                   <td className="a4-r">{formatPaisa(bill.duePaisa)}</td>

@@ -31,6 +31,7 @@ const fullBill: Required<
   prebookingId: "01BOOKING",
   referredByDoctorId: "01DOCTOR",
   paymentMethod: "credit",
+  splitQrPaisa: 4_000,
   tenderedPaisa: 20_000,
   paidNowPaisa: 10_000,
   paidNowMethod: "qr",
@@ -87,6 +88,12 @@ describe("the outbox payload", () => {
     expect(body.paymentMethod).toBe("credit");
     expect(body.paidNowPaisa).toBe(10_000);
     expect(body.paidNowMethod).toBe("qr");
+  });
+
+  it("carries the QR part of a bill paid in cash and by QR together", () => {
+    const body = billRequestBody({ ...fullBill, paymentMethod: "split" });
+    expect(body.paymentMethod).toBe("split");
+    expect(body.splitQrPaisa).toBe(4_000);
   });
 
   it("never posts the queue's own bookkeeping", () => {

@@ -44,6 +44,7 @@ import { enqueueBill, flushOutbox, sendBillNow, startOutboxLoop } from "@/offlin
 import { formatDocNo } from "@/lib/invoice-number";
 import { bsTextNumeric, time12 } from "@/lib/print-format";
 import { advanceAgainst } from "@/lib/prebooking-format";
+import { splitBoxes, splitProblem } from "@/lib/dues";
 import { formatPaisa } from "@/lib/money";
 import { mintReportToken, reportUrl } from "@/lib/lab-token";
 import { holdBill, listHeld, resumeHeld, MAX_HELD } from "@/offline/held";
@@ -274,6 +275,18 @@ export function PosScreen({ config }: { config: PosConfig }) {
       toast.error("That pays the whole bill. Choose Cash or QR instead.");
       return;
     }
+    // Paid in cash and by QR together: the two amounts must be the bill exactly,
+    // since one goes to the drawer and the other to the bank.
+    const split =
+      s.paymentMethod === "split"
+        ? splitBoxes(adv.toPayPaisa, s.splitCashPaisa, s.splitQrPaisa)
+        : null;
+    const splitWrong = split ? splitProblem(split) : null;
+    if (splitWrong) {
+      toast.error(splitWrong);
+      return;
+    }
+    const tenderedPaisa = split ? 0 : s.tenderedPaisa;
     const paidNowPaisa = onDues
       ? Math.min(s.paidNowPaisa, adv.toPayPaisa)
       : adv.toPayPaisa;
@@ -408,7 +421,8 @@ export function PosScreen({ config }: { config: PosConfig }) {
       dateAd: config.todayIso,
       patientName: s.patientName,
       paymentMethod: s.paymentMethod,
-      tenderedPaisa: s.tenderedPaisa,
+      splitQrPaisa: split?.qrPaisa,
+      tenderedPaisa,
       // Always sent on a bill on dues, 0 included: its presence is how the
       // server knows this counter asked who owes it (see ingestBill).
       paidNowPaisa: onDues ? paidNowPaisa : undefined,
@@ -497,8 +511,9 @@ export function PosScreen({ config }: { config: PosConfig }) {
       vatPaisa: totals.vatPaisa,
       totalPaisa: totals.totalPaisa,
       paymentMethod: s.paymentMethod,
-      tenderedPaisa: s.tenderedPaisa,
-      changePaisa: change(s.tenderedPaisa, adv.toPayPaisa),
+      splitQrPaisa: split?.qrPaisa,
+      tenderedPaisa,
+      changePaisa: change(tenderedPaisa, adv.toPayPaisa),
       paidNowPaisa: onDues ? paidNowPaisa : undefined,
       paidNowMethod: onDues && paidNowPaisa > 0 ? s.paidNowMethod : undefined,
       duePaisa: onDues ? duePaisa : undefined,

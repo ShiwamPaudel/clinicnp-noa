@@ -19,15 +19,23 @@ export type SaleMethod = "cash" | "qr" | "credit";
 /** How money that did change hands was paid. */
 export type MoneyMethod = "cash" | "qr";
 
+/**
+ * How a bill was paid as the counter and the screens name it. 'split' is part
+ * in cash and part by QR, nothing left owing. It is never stored: see
+ * `methodShown` and 0044.
+ */
+export type CounterMethod = SaleMethod | "split";
+
 export const MONEY_METHOD_LABEL: Record<MoneyMethod, string> = {
   cash: "Cash",
   qr: "QR / wallet",
 };
 
 /** Every word a screen uses for how a bill was paid. */
-export const SALE_METHOD_LABEL: Record<SaleMethod, string> = {
+export const SALE_METHOD_LABEL: Record<CounterMethod, string> = {
   cash: "Cash",
   qr: "QR / wallet",
+  split: "Cash + QR",
   credit: "Dues",
 };
 
@@ -76,6 +84,75 @@ export function splitAtSale(
     duePaisa: due,
     paidNowMethod: paid > 0 ? paidNowMethod : null,
   };
+}
+
+/**
+ * The stored method as a screen should name it: a bill stored as cash with a
+ * QR part was paid both ways (0044).
+ */
+export function methodShown(stored: string, splitQrPaisa: number): string {
+  return stored === "cash" && splitQrPaisa > 0 ? "split" : stored;
+}
+
+/**
+ * What was paid at the counter in cash and by QR together, divided against the
+ * server's own total. The QR part is what reached the bank, so it stands as
+ * entered and the cash is the rest. If one of the two comes to nothing the
+ * bill was simply paid the other way, and is stored so.
+ */
+export function splitPaid(
+  paidPaisa: number,
+  qrPaisa: number,
+): { method: MoneyMethod; splitQrPaisa: number } {
+  const paid = Math.max(0, Math.trunc(paidPaisa));
+  const qr = Math.max(0, Math.trunc(qrPaisa));
+  if (qr === 0 || paid === 0) return { method: "cash", splitQrPaisa: 0 };
+  if (qr >= paid) return { method: "qr", splitQrPaisa: 0 };
+  return { method: "cash", splitQrPaisa: qr };
+}
+
+/**
+ * The two boxes of "Cash + QR" at the counter. A box nobody has typed in
+ * (null) shows what the other one leaves; once both are typed they must add up
+ * to the bill, and the counter is told how far off they are rather than
+ * having a figure changed under it.
+ */
+export function splitBoxes(
+  toPayPaisa: number,
+  cashTyped: number | null,
+  qrTyped: number | null,
+): {
+  cashPaisa: number;
+  qrPaisa: number;
+  /** entered less to pay: below 0 is still to collect, above 0 is too much */
+  offPaisa: number;
+  /** adds up, with something in both */
+  ok: boolean;
+} {
+  const rest = (typed: number | null) =>
+    typed === null ? 0 : Math.max(0, toPayPaisa - typed);
+  const cashPaisa = cashTyped ?? rest(qrTyped);
+  const qrPaisa = qrTyped ?? rest(cashTyped);
+  const offPaisa = cashPaisa + qrPaisa - toPayPaisa;
+  return {
+    cashPaisa,
+    qrPaisa,
+    offPaisa,
+    ok: offPaisa === 0 && cashPaisa > 0 && qrPaisa > 0,
+  };
+}
+
+/** What is wrong with the two boxes, in words for the counter; null when they add up. */
+export function splitProblem(b: ReturnType<typeof splitBoxes>): string | null {
+  if (b.ok) return null;
+  const toPay = b.cashPaisa + b.qrPaisa - b.offPaisa;
+  if (toPay === 0) return "There is nothing to pay. Choose Cash instead.";
+  if (b.cashPaisa === 0 && b.qrPaisa === 0) return "Enter how much was paid in cash and by QR.";
+  if (b.offPaisa > 0) return `Cash and QR come to ${formatPaisa(b.offPaisa)} more than the bill.`;
+  if (b.offPaisa < 0) return `${formatPaisa(-b.offPaisa)} of the bill is not paid yet. To leave it owing, choose Dues.`;
+  return b.qrPaisa === 0
+    ? "That is all cash. Choose Cash instead."
+    : "That is all by QR. Choose QR instead.";
 }
 
 /** Everything about one bill that decides what it still owes. */

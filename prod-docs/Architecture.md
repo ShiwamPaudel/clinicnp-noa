@@ -134,6 +134,7 @@ Server transaction order (one interactive transaction, all-or-nothing):
 6. Assign invoice number from the open fiscal year.
 7. Enqueue CBMS row. *(Removed — D-041.)*
 8. *(0019)* A bill on dues (`paymentMethod = 'credit'`) is split by `splitAtSale` against the **server's** total into what was paid now and `due_paisa` left owing. A bill that carries `paidNowPaisa` must name who owes it: a patient when the Clinic module is on (route, 409 `dues_patient`), else a typed name (`DueBillError`). A credit bill queued by a counter from before 0019 carries no `paidNowPaisa` and is accepted as it always was, so nothing queued is ever stranded.
+9. *(0044)* A bill paid in cash and by QR together arrives as `paymentMethod = 'split'` with `splitQrPaisa`. `splitPaid` divides the **server's** total: the QR part stands, the cash is the rest. Stored as `payment_method = 'cash'` with `split_qr_paisa` set (after a pre-booking's advance, `'credit'` with `paid_now_method = 'cash'`), so the CHECK does not move. Screens name it through `methodShown`; never test `payment_method = 'cash'` alone when counting money.
 
 If any step fails, nothing is written and the outbox keeps the bill with a plain-language reason on it.
 
@@ -188,6 +189,9 @@ ALTER TABLE bills ADD COLUMN paid_now_method TEXT;                   -- 'cash'|'
 UPDATE bills SET due_paisa = total_paisa WHERE payment_method = 'credit';
 ALTER TABLE sale_returns ADD COLUMN against_due_paisa INTEGER NOT NULL DEFAULT 0; -- came off the debt, not the drawer
 -- + backfill of against_due_paisa for returns on unsettled credit bills, oldest first, capped at the debt
+
+-- 0044_split_payment.sql  (additive only; a bill paid in cash AND by QR)
+ALTER TABLE bills ADD COLUMN split_qr_paisa INTEGER NOT NULL DEFAULT 0;  -- the QR part; the rest paid then was cash
 
 -- 0020_date_calendar.sql  (one column; only the date picker reads it — D-137)
 ALTER TABLE company ADD COLUMN date_calendar TEXT NOT NULL DEFAULT 'bs'
@@ -419,7 +423,7 @@ owed now = max(0, owed at sale − paid back since (not voided) − returns take
 - **Owed at sale** is `bills.due_paisa`, read through `OWED_AT_SALE_SQL`: a credit bill whose `due_paisa` is 0 is read as owing its **whole total**. New code can never write that combination (`splitAtSale` turns a fully paid dues bill into a cash/QR bill), so it only arises from a counter still running pre-0019 code between the migration and the deploy, or from a pre-0019 backup — both from when credit meant nothing was paid. This is what stops such a bill quietly reading as paid.
 - **Paying back** (`receiveDuePayment`): one person's bills only; the amount may not exceed what they owe; oldest bill first (`allocateOldestFirst`); balances re-read inside the write transaction; idempotent on the screen-minted `receipt_id` (UNIQUE with `bill_id`, so even a racing double press lands once). Recorded on the server's today, in the open fiscal year — a closed year's dues are still collectable and the closed year never moves (D-060's rule).
 - **Returns** (`createSaleReturn`): `splitReturn(return, owed now)` — the debt is cleared first; only the rest is handed back. The split is stored as `sale_returns.against_due_paisa`.
-- **Day close**: cash/QR count only money taken (on a dues bill, `total − owed at sale`, by `paid_now_method`); `credit` is what was left owing; dues paid back today (cancelled bills excluded) are added; expected cash = cash taken + dues paid back in cash − (returns − returns taken off dues).
+- **Day close**: cash/QR count only money taken (on a dues bill, `total − owed at sale`, by `paid_now_method`), and a bill paid both ways counts `split_qr_paisa` as QR and the rest as cash; `credit` is what was left owing; dues paid back today (cancelled bills excluded) are added; expected cash = cash taken + dues paid back in cash − (returns − returns taken off dues).
 - **Grouping by person** (`groupByPerson`): a registered patient by id; otherwise the typed name, folded; a bill with no name stands alone.
 
 ### 5.7a A purchase's totals (`purchaseTotals`) — 0021

@@ -66,6 +66,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 - 2083-08-08 C-037: typecheck clean, **60 files / 633 tests** green, `pnpm build` passes on a scratch DB.
 - 2083-08-09: **0032 applied to KAHC** (owner allowed it; 32 migrations). Deploy this code only with 0032 in place: saving results writes `lab_orders.received_at`.
 - 2083-08-21 C-070: **74 files / 757 tests** green, `pnpm build` passes; **0042 applied to NOA** (42 migrations; backup `.backups/noa-before-0042-live-2026-12-07T06-15-40-095Z.json.gz`): pick-list answers that print bold (D-255), report header, Stock ledger for several medicines (D-256); 5,708 unused medicines switched off on live (D-257). **Deploy** for the code to take effect.
+- 2083-09-01 C-078: **77 files / 797 tests** green, `next build` passes on a local copy of live with 0044; "Cash + QR" at the counter (D-267). **0044 is NOT yet applied to NOA**: apply it before deploying (the build refuses to go ahead of it).
 - 2083-08-26 C-077: **75 files / 775 tests** green, `next build` passes on a local copy of live with 0043; "Always show the decimals" per test (D-265), Pre-Booking S.N. and total (D-266). **0043 applied to NOA** at the owner's word (43 migrations; backup `.backups/noa-before-0043-2026-12-12T15-01-48-037Z.json.gz`; row counts equal, `foreign_key_check` clean; nothing ticked yet). **Deploy** for the code to take effect.
 - 2083-08-22 C-076: **75 files / 769 tests** green; the report header's right side ends at the right margin (D-264). No migration. **Deploy** for it to take effect.
 - 2083-08-22 C-075: **75 files / 769 tests** green, `next build` passes; the lab report's header in aligned columns (D-263). No migration. **Deploy** for it to take effect.
@@ -428,6 +429,7 @@ Order: `pnpm db:migrate` (36) → `pnpm db:bootstrap … --clinic --lab` with NO
 | D-264 | **The report header's right side ends at the right margin** (amends D-263 and the 2083-08-21 start at the centre): as wide as its longest line, its lines still starting together; the left side takes the rest, so long names wrap later | Owner: "the right there's space on the right, can it be fixed too?" |
 | D-265 | **"Always show the decimals", ticked per test or value** (0043 `fixed_decimals` on `lab_tests` and `lab_test_parameters`; Lab → Tests, under Formula / Decimals, numbers only). Ticked: zeros are added up to the Decimals (empty = 2), worked out (`formatCalculated(v, d, true)`: 2 → "2.0") or typed (`keptValue` / `padDecimals`: on leaving the box, again when the server saves, and when shown, so results saved before read "2.0" too, approved reports included). A typed value with more decimals is never cut (2.25 stays), "<0.1" and words untouched. **Unticked tests are exactly as before** (D-253 for worked-out values; typed values as typed), so VLDL, TC/HDL, PCV and Uric Acid, already at Decimals 1, do not change. A page opened before 0043 sends no tick and keeps what is saved | Owner, 2083-08-26: LDL/HDL Ratio at Decimals 1 "doesn't show the decimal … if the calculated value or the user types 2 then it shall appear as 2.0"; Triglyceride the same, typed. Asked whether every test should pad: "only for selected ones, not all … for all the existing ones, keep as it is"; the owner ticks the tests themselves (Triglyceride also needs its Decimals set to 1). Typed with more decimals: "leave it as typed". |
 | D-266 | **Pre-Booking numbers its rows and totals the day**: an S.N. column on both lists (tests and consultations), and under "Tests and services booked" "Total patients booked for today: N" (another day: its date in words). N counts Waiting and Billed; Cancelled and Did not come are left out and named beside it when there are any | Owner, 2083-08-26: "Add a Serial Number beside that list and add a Total Patient Booked for Today … so they don't need to count each row"; chose "tests list, minus closed". |
+| D-267 | **"Cash + QR" is a fourth way to pay at the counter** (0044 `bills.split_qr_paisa`): a bill paid in full, part in cash and part by QR. Two boxes; a box not typed in shows the rest, and two typed amounts must equal the bill or it is not saved. The QR part goes to the main bank and the rest to Cash in hand, in the books and on the day close. Stored as `cash` with the QR part beside it (the CHECK does not move, as D-130); `split` exists only on screen and in the queue (`methodShown`). Part cash, part QR and part owing stays on Dues | Owner, 2083-09-01: patients pay partly in cash and partly by QR; the clinic put the QR part on dues and cleared it at once, and the bill still read Dues. Name chosen over "Part Both" / "PCPB": it says what it is in the words already on the buttons |
 *(Add D-036+ as they happen. Assumptions use the `ASSUMPTION:` prefix.)*
 
 ---
@@ -1692,3 +1694,18 @@ are for an Admin to merge. Not built (not asked): a counter guard against
 changing the patient on a pre-booking bill.
 Hand-over for KAHC (owner asked): `.backups/kahc-changes-2083-08-26/` (`prompt.md` +
 `noa-changes.patch`, code, tests and 0043 only). Nothing here touches KAHC.
+
+### C-078  ·  2083-09-01  ·  Cash + QR
+
+Built D-267 (0044): counter, offline queue, `/api/bills`, books, day close, Bills,
+the bill's page, print and reprint, cancelling, a pre-booking's advance.
+**Verified:** typecheck; full suite 797 (77 files; `split-payment.test.tsx`,
+`split-payment.integration.test.ts`); sweep unchanged (1, older); on a local
+copy of live from the 0043 backup (112 bills): migrated, row counts equal, re-run a
+no-op, and every account, all 433 journal lines and 11 day closes byte for byte the
+same under the old code and the new; `next build`; in Chromium there: a split bill,
+short and over refused, Enter from box to box, a cash bill after it, one made
+offline and sent later, register, bill page, day close. `/billing` loads 157 kB of script (gzip).
+**Next:** apply 0044 to live once the owner says so (backup first), then the owner
+pushes. The PDF user manual was not rebuilt; the HTML guide was.
+Bills cleared through Dues before this still read "Dues" / "Dues cleared".

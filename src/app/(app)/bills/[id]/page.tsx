@@ -9,7 +9,7 @@ import { originOf } from "@/lib/lab-report-view";
 import { getBillDetail } from "@/lib/repos/bills";
 import { getBillDues } from "@/lib/repos/dues";
 import { getCompany } from "@/lib/repos/company";
-import { SALE_METHOD_LABEL, MONEY_METHOD_LABEL, type SaleMethod } from "@/lib/dues";
+import { SALE_METHOD_LABEL, MONEY_METHOD_LABEL, type CounterMethod } from "@/lib/dues";
 import { formatPatientNo } from "@/lib/patient-no";
 import { adFromIso, toBS, formatBS } from "@/lib/bs";
 import { amountInWords, bsTextNumeric, time12 } from "@/lib/print-format";
@@ -113,7 +113,8 @@ export default async function BillDetailPage({
     billDiscountPaisa: bill.discountPaisa,
     vatPaisa: bill.vatPaisa,
     totalPaisa: bill.totalPaisa,
-    paymentMethod: bill.paymentMethod as "cash" | "qr" | "credit",
+    paymentMethod: bill.paymentMethod as CounterMethod,
+    splitQrPaisa: bill.splitQrPaisa,
     tenderedPaisa: bill.tenderedPaisa,
     changePaisa: Math.max(0, bill.tenderedPaisa - bill.totalPaisa),
     // A reprint says what the bill said the day it was made: what was paid
@@ -305,16 +306,29 @@ export default async function BillDetailPage({
               <Row label="Net Payable" value={formatPaisa(bill.totalPaisa)} />
             </div>
             <div className="mt-1 text-right text-[12px] italic text-sage-600">{amountInWords(bill.totalPaisa)}</div>
+            {bill.paymentMethod === "split" && (
+              <div className="mt-2 border-t border-line pt-2">
+                <Row label="Paid in cash" value={formatPaisa(bill.totalPaisa - bill.splitQrPaisa)} />
+                <Row label="Paid by QR" value={formatPaisa(bill.splitQrPaisa)} />
+              </div>
+            )}
             {dues && (
               <div className="mt-2 border-t border-line pt-2">
-                <Row
-                  label={
-                    dues.paidNowMethod && dues.paidAtSalePaisa > 0
-                      ? `Paid at billing (${MONEY_METHOD_LABEL[dues.paidNowMethod]})`
-                      : "Paid at billing"
-                  }
-                  value={formatPaisa(dues.paidAtSalePaisa)}
-                />
+                {dues.splitQrPaisa > 0 ? (
+                  <>
+                    <Row label="Paid at billing (Cash)" value={formatPaisa(dues.paidAtSalePaisa - dues.splitQrPaisa)} />
+                    <Row label="Paid at billing (QR)" value={formatPaisa(dues.splitQrPaisa)} />
+                  </>
+                ) : (
+                  <Row
+                    label={
+                      dues.paidNowMethod && dues.paidAtSalePaisa > 0
+                        ? `Paid at billing (${MONEY_METHOD_LABEL[dues.paidNowMethod]})`
+                        : "Paid at billing"
+                    }
+                    value={formatPaisa(dues.paidAtSalePaisa)}
+                  />
+                )}
                 {dues.receivedPaisa > 0 && (
                   <Row label="Paid back since" value={formatPaisa(dues.receivedPaisa)} />
                 )}
@@ -347,7 +361,7 @@ export default async function BillDetailPage({
               </div>
             )}
             <div className="mt-2 text-[13px] text-sage-500">
-              {SALE_METHOD_LABEL[bill.paymentMethod as SaleMethod] ?? bill.paymentMethod} · by {bill.userName}
+              {SALE_METHOD_LABEL[bill.paymentMethod as CounterMethod] ?? bill.paymentMethod} · by {bill.userName}
             </div>
           </div>
         </div>

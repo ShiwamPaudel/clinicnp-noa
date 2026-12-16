@@ -200,7 +200,9 @@ export const ingestBillSchema = z.object({
   dateBs: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   dateAd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   patientName: z.string(),
-  paymentMethod: z.enum(["cash", "qr", "credit"]),
+  paymentMethod: z.enum(["cash", "qr", "credit", "split"]),
+  /** paid in cash and by QR together: the QR part (0044) */
+  splitQrPaisa: z.number().int().min(0).optional(),
   tenderedPaisa: z.number().int().min(0),
   /** on a bill on dues, what was paid at the counter (absent from older queues) */
   paidNowPaisa: z.number().int().min(0).optional(),
@@ -237,6 +239,12 @@ export const ingestBillSchema = z.object({
       path: ["patientId"],
     },
   )
+  // Paid both ways has to say how much came by QR, or the whole of it would
+  // be counted as cash.
+  .refine((b) => b.paymentMethod !== "split" || b.splitQrPaisa !== undefined, {
+    message: "Enter how much was paid by QR",
+    path: ["splitQrPaisa"],
+  })
   // If both are given they must agree, or the bill is describing two people.
   .refine((b) => !b.patient || !b.patientId || b.patient.id === b.patientId, {
     message: "That bill names two different patients",

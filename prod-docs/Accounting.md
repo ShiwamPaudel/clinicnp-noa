@@ -27,7 +27,7 @@ on the day it is cancelled and keeps the original on its own day.
 
 | Document | Debit | Credit |
 |---|---|---|
-| Bill | Cash or QR (paid now); Patients' dues (left owing, from `OWED_AT_SALE_SQL`); Discount allowed (shared across the parts by amount, the leftover paisa to Clinic); Cost of medicines sold (batch cost); Doctors' shares; Outside laboratory charges | Medicine sales / Clinic services / Laboratory tests / Tests sent out; VAT collected; Medicine stock; the doctor; the laboratory; rounding either way |
+| Bill | Cash or QR (paid now; on a "Cash + QR" bill both, the QR part from `bills.split_qr_paisa`, 0044); Patients' dues (left owing, from `OWED_AT_SALE_SQL`); Discount allowed (shared across the parts by amount, the leftover paisa to Clinic); Cost of medicines sold (batch cost); Doctors' shares; Outside laboratory charges | Medicine sales / Clinic services / Laboratory tests / Tests sent out; VAT collected; Medicine stock; the doctor; the laboratory; rounding either way |
 | Cancelled bill | the bill, reversed on the day it was cancelled (`bills.cancelled_at`), and every dues payment made on it undone the same day (D-254): the bill nets to nothing in cash, bank and the patient's account | |
 | Return / refund (no longer made, D-254; old ones still post) | the income it came from; stock back at batch cost; the doctor's share taken back in proportion; a refunded sent-out test off the laboratory | Patients' dues (taken off what is owed first); Cash (handed back) |
 | Dues payment | Cash or QR | Patients' dues — undone on the day it is voided |

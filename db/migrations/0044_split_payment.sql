@@ -1,0 +1,22 @@
+-- 0044_split_payment.sql — a bill paid partly in cash and partly by QR.
+--
+-- Append-only: never edit once applied.
+--
+-- Owner, 2083-09-01: some patients pay part of a bill in cash and the rest by
+-- QR. The counter took the cash and put the rest on dues, then cleared it by
+-- QR, and a bill that was paid in full read as Dues. The counter now has
+-- "Cash + QR".
+--
+--   split_qr_paisa  of what was paid at the counter, the part that came by QR
+--                   when BOTH were used; the rest of it was cash. 0 on every
+--                   other bill: one paid wholly by QR is payment_method 'qr',
+--                   as it always was.
+--
+-- `payment_method` keeps its CHECK (cash | qr | credit), as in 0019: a bill
+-- paid both ways is stored as 'cash' with this set, and one that also used a
+-- pre-booking's advance as 'credit' with paid_now_method 'cash' and this set.
+--
+-- Additive only: every existing bill reads as it did.
+-- @verify bills
+
+ALTER TABLE bills ADD COLUMN split_qr_paisa INTEGER NOT NULL DEFAULT 0;

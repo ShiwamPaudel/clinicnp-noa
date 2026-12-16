@@ -17,7 +17,7 @@ function label(b: BillListRow): string {
     : "Pending";
 }
 
-const METHOD: Record<string, string> = { cash: "Cash", qr: "QR", credit: "Dues" };
+const METHOD: Record<string, string> = { cash: "Cash", qr: "QR", split: "Cash + QR", credit: "Dues" };
 
 const KIND_LABEL: Record<string, string> = {
   pharmacy: "Medicine",

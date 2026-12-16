@@ -10,7 +10,8 @@
  *
  * What each document posts:
  *
- *   Bill             Dr cash / QR (paid now), Dr patients' dues (left owing)
+ *   Bill             Dr cash / QR (paid now; both when it was paid in both,
+ *                    0044), Dr patients' dues (left owing)
  *                    Cr medicine sales / clinic / laboratory / sent-out income
  *                    Dr discount allowed (shared across those parts)
  *                    Cr VAT collected, rounding either way
@@ -90,6 +91,7 @@ bp AS (
          CASE b.payment_method
            WHEN 'credit' THEN (CASE b.paid_now_method WHEN 'qr' THEN 'sys:qr' ELSE 'sys:cash' END)
            WHEN 'qr' THEN 'sys:qr' ELSE 'sys:cash' END AS money_acc,
+         b.split_qr_paisa AS qr_part,
          ${OWED_AT_SALE_SQL} AS owed,
          CASE WHEN b.patient_id IS NOT NULL THEN 'patient' ELSE 'walkin' END AS ptype,
          COALESCE(b.patient_id, TRIM(b.patient_name)) AS pid,
@@ -115,7 +117,8 @@ bx AS (
     FROM bp
 ),
 bill_legs AS (
-  SELECT id, money_acc AS acc, NULL AS pt, NULL AS pi, NULL AS seg, total - owed AS dr, 0 AS cr, 'Paid at the counter' AS nar FROM bx WHERE total - owed <> 0
+  SELECT id, money_acc AS acc, NULL AS pt, NULL AS pi, NULL AS seg, total - owed - qr_part AS dr, 0 AS cr, 'Paid at the counter' AS nar FROM bx WHERE total - owed - qr_part <> 0
+  UNION ALL SELECT id, 'sys:qr', NULL, NULL, NULL, qr_part, 0, 'Paid at the counter by QR' FROM bx WHERE qr_part <> 0
   UNION ALL SELECT id, 'sys:recv_patients', ptype, pid, NULL, owed, 0, 'Left owing' FROM bx WHERE owed <> 0
   UNION ALL SELECT id, 'sys:sales_pharmacy', NULL, NULL, 'pharmacy', 0, med, 'Medicines' FROM bx WHERE med <> 0
   UNION ALL SELECT id, 'sys:income_clinic', NULL, NULL, 'clinic', 0, clinic, 'Clinic services' FROM bx WHERE clinic <> 0

@@ -1,12 +1,13 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { useBillStore } from "@/stores/bill-store";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type RefObject } from "react";
+import { useBillStore, type PaymentMethod } from "@/stores/bill-store";
 import { counterTotals, clampPercent, type DiscountMode } from "@/lib/discount";
 import { toPaisa, formatPaisa, change } from "@/lib/money";
 import type { PosConfig } from "@/components/pos/bill-table";
 import { npLabels } from "@/lib/strings";
 import { advanceAgainst } from "@/lib/prebooking-format";
+import { splitBoxes, splitProblem } from "@/lib/dues";
 import { cn } from "@/lib/cn";
 
 export interface PaymentPaneHandle {
@@ -16,11 +17,12 @@ export interface PaymentPaneHandle {
 /**
  * 'credit' is what a bill on dues is stored as. On screen it is Dues, the
  * word the counter uses: the patient pays part of it now, or none of it, and
- * owes the rest.
+ * owes the rest. 'split' is paid in full, part in cash and part by QR (0044).
  */
-const METHODS: { key: "cash" | "qr" | "credit"; label: string }[] = [
+const METHODS: { key: PaymentMethod; label: string }[] = [
   { key: "cash", label: "Cash" },
   { key: "qr", label: "QR" },
+  { key: "split", label: "Cash + QR" },
   { key: "credit", label: "Dues" },
 ];
 
@@ -36,6 +38,8 @@ export const PaymentPane = forwardRef<
     patientName,
     paymentMethod,
     tenderedPaisa,
+    splitCashPaisa,
+    splitQrPaisa,
     paidNowPaisa,
     paidNowMethod,
     billDiscountPaisa,
@@ -44,6 +48,8 @@ export const PaymentPane = forwardRef<
     setPatientName,
     setPaymentMethod,
     setTendered,
+    setSplitCash,
+    setSplitQr,
     setPaidNow,
     setPaidNowMethod,
     setBillDiscount,
@@ -53,6 +59,8 @@ export const PaymentPane = forwardRef<
 
   const tenderRef = useRef<HTMLInputElement>(null);
   const paidNowRef = useRef<HTMLInputElement>(null);
+  const splitCashRef = useRef<HTMLInputElement>(null);
+  const splitQrRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   // A QR bill has no amount to type, so the cursor goes straight to Save,
   // where Enter saves it. It used to go nowhere.
@@ -62,7 +70,9 @@ export const PaymentPane = forwardRef<
         ? paidNowRef.current
         : paymentMethod === "cash"
           ? tenderRef.current
-          : saveRef.current
+          : paymentMethod === "split"
+            ? splitCashRef.current
+            : saveRef.current
       )?.focus(),
   }));
 
@@ -72,6 +82,8 @@ export const PaymentPane = forwardRef<
   // the last bill's figures over a total that no longer used them.
   const [paidNowText, setPaidNowText] = useState("");
   const [tenderText, setTenderText] = useState("");
+  const [splitCashText, setSplitCashText] = useState("");
+  const [splitQrText, setSplitQrText] = useState("");
   const [discText, setDiscText] = useState("");
   // A box is cleared only when it shows an amount the store no longer has —
   // which is what a reset looks like — never while somebody is typing.
@@ -82,6 +94,12 @@ export const PaymentPane = forwardRef<
   useEffect(() => {
     if (tenderedPaisa === 0 && paisaIn(tenderText) !== 0) setTenderText("");
   }, [tenderedPaisa, tenderText]);
+  useEffect(() => {
+    if (splitCashPaisa === null) setSplitCashText("");
+  }, [splitCashPaisa]);
+  useEffect(() => {
+    if (splitQrPaisa === null) setSplitQrText("");
+  }, [splitQrPaisa]);
   useEffect(() => {
     const shown =
       billDiscountMode === "percent"
@@ -132,6 +150,9 @@ export const PaymentPane = forwardRef<
   const changeDue = change(tenderedPaisa, adv.toPayPaisa);
   const hasControlled = lines.some((l) => l.item.controlledFlag);
   const onDues = paymentMethod === "credit";
+  const split = splitBoxes(adv.toPayPaisa, splitCashPaisa, splitQrPaisa);
+  const splitTyped = splitCashPaisa !== null || splitQrPaisa !== null;
+  const splitHint = splitTyped ? splitProblem(split) : null;
   // With patients switched on, whoever owes is attached in the patient bar.
   // Without them, the name typed here is the only record of who owes it.
   const duesNeedsName = onDues && !config.clinicOn;
@@ -262,14 +283,14 @@ export const PaymentPane = forwardRef<
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex gap-2" role="group" aria-label="How the bill is paid">
         {METHODS.map((m) => (
           <button
             key={m.key}
             onClick={() => setPaymentMethod(m.key)}
             aria-pressed={paymentMethod === m.key}
             className={cn(
-              "flex-1 rounded-[8px] py-2 text-[14px] font-medium transition-colors",
+              "flex-auto whitespace-nowrap rounded-[8px] px-2 py-2 text-[14px] font-medium transition-colors",
               paymentMethod === m.key
                 ? "bg-cream-50 text-sage-900"
                 : "bg-sage-700/50 text-cream-50 hover:bg-sage-700",
@@ -308,6 +329,46 @@ export const PaymentPane = forwardRef<
               {formatPaisa(changeDue)}
             </span>
           </div>
+        </div>
+      )}
+
+      {paymentMethod === "split" && (
+        <div className="flex flex-col gap-1.5">
+          <SplitBox
+            id="pos-split-cash"
+            label="Paid in cash"
+            inputRef={splitCashRef}
+            text={splitCashText}
+            followPaisa={splitCashPaisa === null ? split.cashPaisa : 0}
+            onText={(t) => {
+              setSplitCashText(t);
+              setSplitCash(t.trim() === "" ? null : toPaisa(Number(t) || 0));
+            }}
+            onEnter={() => splitQrRef.current?.focus()}
+          />
+          <SplitBox
+            id="pos-split-qr"
+            label="Paid by QR"
+            inputRef={splitQrRef}
+            text={splitQrText}
+            followPaisa={splitQrPaisa === null ? split.qrPaisa : 0}
+            onText={(t) => {
+              setSplitQrText(t);
+              setSplitQr(t.trim() === "" ? null : toPaisa(Number(t) || 0));
+            }}
+            onEnter={onSave}
+          />
+          <p className="text-[12px]" role="status">
+            {splitHint ? (
+              <span className="text-warn-100">{splitHint}</span>
+            ) : (
+              <span className="text-cream-50/70">
+                {splitTyped
+                  ? "Adds up to the bill."
+                  : "Enter one amount and the other fills in with the rest."}
+              </span>
+            )}
+          </p>
         </div>
       )}
 
@@ -404,6 +465,49 @@ export const PaymentPane = forwardRef<
   );
 });
 PaymentPane.displayName = "PaymentPane";
+
+/**
+ * One of the two amounts of "Cash + QR". Until something is typed in it, it
+ * shows what the other box leaves, faintly, and that is what is saved.
+ */
+function SplitBox({
+  id,
+  label,
+  inputRef,
+  text,
+  followPaisa,
+  onText,
+  onEnter,
+}: {
+  id: string;
+  label: string;
+  inputRef: RefObject<HTMLInputElement | null>;
+  text: string;
+  followPaisa: number;
+  onText: (text: string) => void;
+  onEnter: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <label htmlFor={id} className="text-[14px] text-cream-50/70">
+        {label}
+      </label>
+      <input
+        id={id}
+        ref={inputRef}
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        onChange={(e) => onText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onEnter();
+        }}
+        placeholder={followPaisa > 0 ? String(followPaisa / 100) : "0"}
+        className="h-10 w-32 rounded-[8px] border border-sage-700 bg-sage-950/40 px-3 text-right text-[16px] tnum text-cream-50 placeholder:text-cream-50/70 focus:outline-none"
+      />
+    </div>
+  );
+}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (

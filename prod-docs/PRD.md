@@ -282,8 +282,9 @@ Login by username + password; 4-digit PIN quick-switch on the shared counter dev
 The clinic sometimes hands over medicine, or does a test, and is paid later — all of it, or the part the patient could not pay today. The owner asked for three things: bills sold on dues or part payment, for medicine and services alike; the patient's details on such a bill, exactly as a service bill has them; and a place to track who owes what by name and clear it when the money comes in.
 
 ### 4C.1 At the counter
-- The payment methods are **Cash · QR · Dues**. Dues replaces the old "Credit" button and covers both cases: nothing paid now, or part paid now.
+- The payment methods are **Cash · QR · Cash + QR · Dues**. Dues replaces the old "Credit" button and covers both cases: nothing paid now, or part paid now.
 - Choosing Dues shows **Paying now** (default 0), **Paid by** Cash/QR for that part, and **Left on dues**. Paying the whole total is refused with *"That pays the whole bill. Choose Cash or QR instead."*
+- **Cash + QR** (0044) is for a bill paid in full, part in cash and part by QR. Two boxes, **Paid in cash** and **Paid by QR**: type one and the other shows the rest; type both and they must add up to the bill, or it is not saved. No patient is needed, nothing goes on dues, and the bill prints both amounts.
 - **A bill on dues needs a patient**, attached in the navy patient bar exactly as for a service line (search or register on the spot; `P` opens it). A pharmacy-only install, which has no patients, requires the name typed on the bill instead.
 - The printed bill says **Payment: Dues**, then **Paid** and **Balance due** under the total.
 - Offline: a bill on dues queues and prints like any other bill.

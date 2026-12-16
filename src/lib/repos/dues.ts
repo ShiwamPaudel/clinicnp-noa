@@ -172,6 +172,8 @@ export interface BillDues {
   /** paid at the counter when the bill was made */
   paidAtSalePaisa: number;
   paidNowMethod: MoneyMethod | null;
+  /** of what was paid then, the part that came by QR when both were used (0044) */
+  splitQrPaisa: number;
   /** left owing at the sale */
   duePaisa: number;
   receivedPaisa: number;
@@ -184,7 +186,7 @@ export interface BillDues {
 
 export async function getBillDues(billId: string): Promise<BillDues | null> {
   const head = await db().execute({
-    sql: `SELECT b.id, b.total_paisa, b.due_paisa, b.paid_now_method,
+    sql: `SELECT b.id, b.total_paisa, b.due_paisa, b.paid_now_method, b.split_qr_paisa,
                  b.payment_method, b.status, b.credit_settled_at,
                  ${DUE_FACTS_SQL}
             FROM bills b WHERE b.id = ?`,
@@ -210,6 +212,7 @@ export async function getBillDues(billId: string): Promise<BillDues | null> {
     totalPaisa: total,
     paidAtSalePaisa: onDues ? Math.max(0, total - due) : total,
     paidNowMethod: isMoneyMethod(method) ? method : null,
+    splitQrPaisa: Number(h.split_qr_paisa ?? 0),
     duePaisa: due,
     receivedPaisa: Number(h.received_paisa),
     returnedAgainstDuePaisa: Number(h.returned_against_due_paisa),
