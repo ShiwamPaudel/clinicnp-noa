@@ -620,6 +620,34 @@ export interface VoucherListRow {
   status: "posted" | "cancelled";
   /** the accounts and parties on it, for a one-line summary */
   summary: string;
+  /** with a category chosen: what this entry put on that head (debit less credit) */
+  headPaisa?: number;
+}
+
+/** A head money was spent on: a category on the Expense list. */
+export interface ExpenseHead {
+  id: string;
+  name: string;
+}
+
+/**
+ * The heads the expenses in a period went to (owner, 2083-09-09: "view by
+ * category"): every account debited on an Expense entry, except the cash and
+ * banks it was paid from. Cancelled entries count, so a head with only a
+ * cancelled entry can still be looked at.
+ */
+export async function listExpenseHeads(fromIso: string, toIso: string): Promise<ExpenseHead[]> {
+  const res = await db().execute({
+    sql: `SELECT DISTINCT a.id, a.name
+            FROM vouchers v
+            JOIN voucher_lines vl ON vl.voucher_id = v.id
+            JOIN accounts a ON a.id = vl.account_id
+           WHERE v.voucher_type = 'payment' AND v.date_ad BETWEEN ? AND ?
+             AND vl.debit_paisa > 0 AND a.grp <> 'cash_bank'
+           ORDER BY a.name COLLATE NOCASE`,
+    args: [fromIso, toIso],
+  });
+  return res.rows.map((r) => ({ id: r.id as string, name: r.name as string }));
 }
 
 /** A payment to a supplier from Payables or with a purchase, for the Entries list. */
@@ -667,9 +695,25 @@ export async function listSupplierPayments(fromIso: string, toIso: string): Prom
   }));
 }
 
-export async function listVouchers(fromIso: string, toIso: string, type: VoucherType | null): Promise<VoucherListRow[]> {
+/**
+ * Entries in a period, newest first. With `headId`, only those that put
+ * something on that head, each with what it put there (`headPaisa`).
+ */
+export async function listVouchers(
+  fromIso: string,
+  toIso: string,
+  type: VoucherType | null,
+  headId: string | null = null,
+): Promise<VoucherListRow[]> {
+  const headSum = "(SELECT IFNULL(SUM(hl.debit_paisa - hl.credit_paisa), 0) FROM voucher_lines hl WHERE hl.voucher_id = v.id AND hl.account_id = ?)";
+  const args: (string | null)[] = [];
+  if (headId) args.push(headId);
+  args.push(fromIso, toIso);
+  if (type) args.push(type);
+  if (headId) args.push(headId);
   const res = await db().execute({
     sql: `SELECT v.id, v.voucher_type, v.voucher_no, v.date_ad, v.date_bs, v.narration, v.total_paisa, v.status, f.bs_label,
+                 ${headId ? `${headSum} AS head_paisa,` : ""}
                  (SELECT GROUP_CONCAT(x, ', ') FROM (
                     SELECT DISTINCT COALESCE(su.name, lp.name, dr.name, pa.name, a.name) AS x
                       FROM voucher_lines vl JOIN accounts a ON a.id = vl.account_id
@@ -677,8 +721,9 @@ export async function listVouchers(fromIso: string, toIso: string, type: Voucher
                      WHERE vl.voucher_id = v.id)) AS summary
             FROM vouchers v JOIN fiscal_years f ON f.id = v.fiscal_year_id
            WHERE v.date_ad BETWEEN ? AND ? ${type ? "AND v.voucher_type = ?" : ""}
+             ${headId ? "AND EXISTS (SELECT 1 FROM voucher_lines hx WHERE hx.voucher_id = v.id AND hx.account_id = ? AND hx.debit_paisa > 0)" : ""}
            ORDER BY v.date_ad DESC, v.created_at DESC`,
-    args: type ? [fromIso, toIso, type] : [fromIso, toIso],
+    args,
   });
   return res.rows.map((r) => {
     const t = r.voucher_type as VoucherType;
@@ -692,6 +737,7 @@ export async function listVouchers(fromIso: string, toIso: string, type: Voucher
       totalPaisa: Number(r.total_paisa),
       status: (r.status as string) === "cancelled" ? "cancelled" : "posted",
       summary: (r.summary as string | null) ?? "",
+      ...(headId ? { headPaisa: Number(r.head_paisa ?? 0) } : {}),
     };
   });
 }

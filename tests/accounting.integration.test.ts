@@ -504,3 +504,47 @@ describe("payments to suppliers on the Expense list (owner, 2083-09-09)", () => 
     expect(await listSupplierPayments("1990-01-01", "1990-12-31")).toHaveLength(0);
   });
 });
+
+describe("the Expense list by category (owner, 2083-09-09)", () => {
+  it("offers each head money was spent on, and shows one head with what went on it", async () => {
+    const { db } = await import("@/lib/db");
+    const { createVoucher, cancelVoucher, listExpenseHeads, listVouchers } = await import("@/lib/repos/accounts");
+    const kits = (await db().execute("SELECT id FROM accounts WHERE code = '5400'")).rows[0]!.id as string;
+    const from = "2026-11-19", to = "2026-11-19";
+    // one entry on two heads, paid in cash; another on kits alone, cancelled
+    const both = await createVoucher({
+      type: "payment", dateAd: TODAY_AD, dateBs: TODAY_BS, narration: "Kits and the bank's fee", userId: "u1",
+      lines: [
+        { accountId: kits, partyType: null, partyId: null, debitPaisa: 90000, creditPaisa: 0 },
+        { accountId: "acc:bank_charges", partyType: null, partyId: null, debitPaisa: 800, creditPaisa: 0 },
+        { accountId: "sys:cash", partyType: null, partyId: null, debitPaisa: 0, creditPaisa: 90800 },
+      ],
+    });
+    const gone = await createVoucher({
+      type: "payment", dateAd: TODAY_AD, dateBs: TODAY_BS, narration: "Kits, entered twice", userId: "u1",
+      lines: [
+        { accountId: kits, partyType: null, partyId: null, debitPaisa: 5000, creditPaisa: 0 },
+        { accountId: "sys:cash", partyType: null, partyId: null, debitPaisa: 0, creditPaisa: 5000 },
+      ],
+    });
+    await cancelVoucher({ id: gone.id, dateAd: TODAY_AD, dateBs: TODAY_BS, reason: "Twice", userId: "u1" });
+
+    const heads = await listExpenseHeads(from, to);
+    const ids = heads.map((h) => h.id);
+    expect(ids).toContain(kits);
+    expect(ids).toContain("acc:bank_charges");
+    expect(ids).not.toContain("sys:cash"); // what it was paid from is not a category
+
+    const onKits = await listVouchers(from, to, "payment", kits);
+    expect(onKits.find((v) => v.id === both.id)).toMatchObject({ headPaisa: 90000, totalPaisa: 90800 });
+    expect(onKits.find((v) => v.id === gone.id)).toMatchObject({ status: "cancelled", headPaisa: 5000 });
+    const onCharges = await listVouchers(from, to, "payment", "acc:bank_charges");
+    expect(onCharges.map((v) => v.id)).toContain(both.id);
+    expect(onCharges.map((v) => v.id)).not.toContain(gone.id);
+    expect(onCharges.find((v) => v.id === both.id)!.headPaisa).toBe(800);
+    // no category: as before, and no share worked out
+    const all = await listVouchers(from, to, "payment");
+    expect(all.length).toBeGreaterThanOrEqual(onKits.length);
+    expect(all.every((v) => v.headPaisa === undefined)).toBe(true);
+  });
+});
