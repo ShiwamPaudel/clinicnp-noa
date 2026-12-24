@@ -487,14 +487,14 @@ describe("payments to suppliers on the Expense list (owner, 2083-09-09)", () => 
     const vouchersBefore = await listVouchers(ALL.from, ALL.to, "payment");
     const before = await listSupplierPayments(ALL.from, ALL.to);
     await recordSupplierPayment({
-      supplierId, dateAd: TODAY_AD, dateBs: TODAY_BS, amountPaisa: 2574200, method: "bank", note: "BILL NO 3451",
+      supplierId, dateAd: TODAY_AD, dateBs: TODAY_BS, amountPaisa: 1234500, method: "bank", note: "Bill 101",
       userId: "u1", accountId: bankId, transferChargePaisa: 800,
     });
     await recordSupplierPayment({ supplierId, dateAd: TODAY_AD, dateBs: TODAY_BS, amountPaisa: 500, method: "cash", note: "", userId: "u1" });
     const after = await listSupplierPayments(ALL.from, ALL.to);
     expect(after).toHaveLength(before.length + 2);
-    const bank = after.find((p) => p.amountPaisa === 2574200)!;
-    expect(bank).toMatchObject({ supplierId, dateBs: TODAY_BS, chargePaisa: 800, note: "BILL NO 3451" });
+    const bank = after.find((p) => p.amountPaisa === 1234500)!;
+    expect(bank).toMatchObject({ supplierId, dateBs: TODAY_BS, chargePaisa: 800, note: "Bill 101" });
     expect(bank.supplierName).not.toBe("");
     expect(bank.paidFrom).not.toBe("Bank"); // the bank's own name
     expect(after.find((p) => p.amountPaisa === 500)!.paidFrom).toBe("Cash");
