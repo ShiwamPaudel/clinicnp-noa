@@ -622,6 +622,51 @@ export interface VoucherListRow {
   summary: string;
 }
 
+/** A payment to a supplier from Payables or with a purchase, for the Entries list. */
+export interface SupplierPaymentListRow {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  dateAd: string;
+  dateBs: string;
+  amountPaisa: number;
+  /** the bank's or wallet's own fee for sending it (0030) */
+  chargePaisa: number;
+  /** the bank it was paid from, or "Cash", "QR", "Bank", "Cheque" */
+  paidFrom: string;
+  note: string;
+}
+
+/**
+ * Payments to suppliers in a period (owner, 2083-09-09: they belong on
+ * Accounts → Entries → Expense). Read only: they are made and kept on the
+ * supplier's own page, and reach the books there (`JOURNAL_SQL`).
+ */
+export async function listSupplierPayments(fromIso: string, toIso: string): Promise<SupplierPaymentListRow[]> {
+  const res = await db().execute({
+    sql: `SELECT sp.id, sp.supplier_id, su.name AS supplier_name, sp.date_ad, sp.date_bs, sp.amount_paisa,
+                 sp.transfer_charge_paisa, sp.method, sp.note, a.name AS account_name
+            FROM supplier_payments sp
+            JOIN suppliers su ON su.id = sp.supplier_id
+            LEFT JOIN accounts a ON a.id = sp.account_id
+           WHERE sp.date_ad BETWEEN ? AND ? AND sp.amount_paisa <> 0
+           ORDER BY sp.date_ad DESC, sp.created_at DESC`,
+    args: [fromIso, toIso],
+  });
+  const method: Record<string, string> = { cash: "Cash", qr: "QR", bank: "Bank", cheque: "Cheque" };
+  return res.rows.map((r) => ({
+    id: r.id as string,
+    supplierId: r.supplier_id as string,
+    supplierName: (r.supplier_name as string) ?? "",
+    dateAd: r.date_ad as string,
+    dateBs: r.date_bs as string,
+    amountPaisa: Number(r.amount_paisa),
+    chargePaisa: Number(r.transfer_charge_paisa ?? 0),
+    paidFrom: (r.account_name as string | null) ?? method[r.method as string] ?? "Cash",
+    note: ((r.note as string | null) ?? "").trim(),
+  }));
+}
+
 export async function listVouchers(fromIso: string, toIso: string, type: VoucherType | null): Promise<VoucherListRow[]> {
   const res = await db().execute({
     sql: `SELECT v.id, v.voucher_type, v.voucher_no, v.date_ad, v.date_bs, v.narration, v.total_paisa, v.status, f.bs_label,

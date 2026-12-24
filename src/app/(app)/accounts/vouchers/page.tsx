@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus, ReceiptText } from "lucide-react";
 import { requirePermission, can } from "@/lib/session";
-import { listVouchers } from "@/lib/repos/accounts";
+import { listSupplierPayments, listVouchers } from "@/lib/repos/accounts";
 import { accountsRange } from "@/lib/accounts-range";
 import { isVoucherType, VOUCHER_LABEL, VOUCHER_TYPES } from "@/lib/accounting";
 import { formatPaisa } from "@/lib/money";
@@ -20,7 +20,17 @@ export default async function VouchersPage({
   const sp = await searchParams;
   const range = accountsRange(sp, "fy");
   const type = isVoucherType(sp.type) ? sp.type : null;
-  const rows = await listVouchers(range.fromIso, range.toIso, type);
+  // Payments to suppliers are made on the supplier's page, not here, but they
+  // are money spent: they are listed with the expenses (owner, 2083-09-09).
+  const withPayments = type === null || type === "payment";
+  const [vouchers, payments] = await Promise.all([
+    listVouchers(range.fromIso, range.toIso, type),
+    withPayments ? listSupplierPayments(range.fromIso, range.toIso) : Promise.resolve([]),
+  ]);
+  const rows = [
+    ...vouchers.map((v) => ({ kind: "voucher" as const, dateAd: v.dateAd, v })),
+    ...payments.map((p) => ({ kind: "supplier" as const, dateAd: p.dateAd, p })),
+  ].sort((a, b) => (a.dateAd < b.dateAd ? 1 : a.dateAd > b.dateAd ? -1 : 0));
   const keep = (t: string | null) => {
     const q = new URLSearchParams();
     if (sp.preset) q.set("preset", sp.preset);
@@ -75,7 +85,32 @@ export default async function VouchersPage({
             </TR>
           </THead>
           <tbody>
-            {rows.map((v) => (
+            {rows.map((row) => {
+              if (row.kind === "supplier") {
+                const p = row.p;
+                return (
+                  <TR key={`sp-${p.id}`}>
+                    <TD className="whitespace-nowrap">
+                      <Link href={`/suppliers/${p.supplierId}`} className="font-medium text-sage-900 hover:underline">
+                        Payables
+                      </Link>
+                    </TD>
+                    <TD className="whitespace-nowrap">{p.dateBs}</TD>
+                    <TD>Paid to supplier</TD>
+                    <TD className="text-[13px] text-sage-600">
+                      {p.supplierName}, {p.paidFrom}
+                    </TD>
+                    <TD className="text-[13px] text-sage-600">
+                      {[p.note, p.chargePaisa ? `Transfer charge ${formatPaisa(p.chargePaisa, false)}` : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </TD>
+                    <TD numeric>{formatPaisa(p.amountPaisa, false)}</TD>
+                  </TR>
+                );
+              }
+              const v = row.v;
+              return (
               <TR key={v.id}>
                 <TD className="whitespace-nowrap">
                   <Link href={`/accounts/vouchers/${v.id}`} className="font-medium text-sage-900 hover:underline tnum">
@@ -95,7 +130,8 @@ export default async function VouchersPage({
                   {formatPaisa(v.totalPaisa, false)}
                 </TD>
               </TR>
-            ))}
+              );
+            })}
           </tbody>
         </Table>
       )}
